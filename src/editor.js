@@ -1,8 +1,8 @@
 import { prepareRooms, locations } from "./rooms.js";
-import { language, setLanguage, t } from "./i18n.js";
+import { categoryId, language, setLanguage, t } from "./i18n.js";
 import { demo, parseSave, seasons, mapLabels, mapIndex } from "./model.js";
 export async function startEditor(publish) {
-  const configPath = new URL("config.js", document.baseURI).href;
+  const configPath = new URL("/config.js", document.baseURI).href;
   const { gitUrl } = await import(/* @vite-ignore */ configPath);
   let url = "";
   try {
@@ -22,13 +22,14 @@ export async function startEditor(publish) {
         if (!r.ok) throw Error(n + ": HTTP " + r.status);
         return r.json();
       });
-  const maps = await json("farms"),
-    baseMap = await json("map0"),
-    interiors = await json("interiors"),
-    houseDecor = import.meta.env.DEV ? await json("house-decor") : {},
-    cat = await json("items"),
-    imgs = {},
+  const [maps, baseMap, interiors, houseDecor, cat] = await Promise.all([
+    json("farms"), json("map0"), json("interiors"),
+    import.meta.env.DEV ? json("house-decor") : {}, json("items"),
+  ]);
+  const imgs = {},
     seasonArt = ["c427", "c431", "c490", "cPowdermelonSeeds"];
+  // Older asset packs stored localized labels instead of category IDs.
+  for (const item of Object.values(cat)) item.cat = categoryId(item.cat);
   function image(n) {
     if (!imgs[n]) {
       let im = (imgs[n] = new Image());
@@ -178,7 +179,7 @@ export async function startEditor(publish) {
     if (data.wall) return terrain.walls.size > 0;
     if (data.allowsFloor !== undefined || data.fence || id === "o325")
       return false;
-    if (data.cat === "Растения")
+    if (data.cat === "plants")
       return (
         (terrain.diggable.size > 0 || terrain.treeSoil.size > 0) &&
         !["grass", "o297", "oBlueGrassStarter"].includes(id)
@@ -290,7 +291,7 @@ export async function startEditor(publish) {
   async function load(p, source = {}) {
     p.map = mapIndex(p.mapId ?? p.map, maps);
     p.mapId = maps[p.map].id;
-    let map = await json("map" + p.map);
+    let map = p.map === 0 ? baseMap : await json("map" + p.map);
     // Early plans flattened map bushes and young trees into the same item.
     for (const bush of map.bushes) {
       const old = p.items.find(
@@ -1277,4 +1278,10 @@ export async function startEditor(publish) {
       demo(cat, baseMap.mask),
   );
   new ResizeObserver(() => resize()).observe(cv);
+  // The first canvas pass requests the sprites used by this plan.
+  await new Promise(requestAnimationFrame);
+  await Promise.all([bg, front, canopy].map(layer => layer.decode()));
+  await Promise.allSettled(Object.values(imgs).map(sprite => sprite.decode()));
+  draw();
+  await new Promise(requestAnimationFrame);
 }

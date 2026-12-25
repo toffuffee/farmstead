@@ -1,0 +1,57 @@
+{
+  "treeLabels": {
+    "1": [
+      "Дуб",
+      "Oak"
+    ],
+    "2": [
+      "Клён",
+      "Maple"
+    ],
+    "3": [
+      "Сосна",
+      "Pine"
+    ],
+    "6": [
+      "Пальма",
+      "Palm"
+    ],
+    "7": [
+      "Грибное дерево",
+      "Mushroom Tree"
+    ],
+    "8": [
+      "Красное дерево",
+      "Mahogany"
+    ],
+    "9": [
+      "Пальма II",
+      "Palm II"
+    ],
+    "13": [
+      "Мистическое дерево",
+      "Mystic Tree"
+    ]
+  },
+  "buildings": {
+    "Plank Cabin": "Дощатый домик",
+    "Log Cabin": "Сруб",
+    "Neighbor Cabin": "Дом соседа",
+    "Rustic Cabin": "Сельский дом",
+    "Beach Cabin": "Пляжный дом",
+    "Trailer Cabin": "Вагончик",
+    "Stone Pet Bowl": "Каменная миска",
+    "Hay Pet Bowl": "Миска с сеном"
+  },
+  "farmhouse": "Дом фермера",
+  "rainTree": "Дерево зелёного дождя ",
+  "tree": "Дерево ",
+  "grass": "Трава",
+  "dirt": "Грядка",
+  "stump": "Пень",
+  "sapling": "Саженец",
+  "obstacle": "Препятствие",
+  "mailboxKeywords": "почтовый ящик",
+  "statueKeywords": "статуя со звездой звезда статуя джунимо",
+  "bush": "Куст"
+}

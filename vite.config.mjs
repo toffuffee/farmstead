@@ -7,6 +7,7 @@ import {
   readdirSync,
   watchFile,
   unwatchFile,
+  writeFileSync,
 } from "node:fs";
 import { resolve } from "node:path";
 
@@ -23,6 +24,79 @@ export default defineConfig(({ mode, command }) => {
   const site = url ? new URL(url).origin + "/" : "";
   if (site && !/^https?:/.test(site))
     throw Error("SITE_URL must be an HTTP(S) origin");
+  function localize(html, lang) {
+    const en = lang === "en";
+    const messages = JSON.parse(
+      readFileSync(resolve("src/locales", lang + ".json"), "utf8"),
+    );
+    const base = site || "/";
+    const image = base + (en ? "share-en.png" : "share.png");
+    const title = messages.shareTitle;
+    const description = messages.shareDescription;
+    const alt = messages.shareAlt;
+    const tags = [
+      '<link rel="icon" href="' + gameBase + 's0.png">',
+      "<title>" + title + "</title>",
+      '<meta name="description" content="' + description + '">',
+      '<meta property="og:locale" content="' + (en ? "en_US" : "ru_RU") + '">',
+      '<meta property="og:locale:alternate" content="' +
+        (en ? "ru_RU" : "en_US") +
+        '">',
+    ];
+    for (const [key, value] of Object.entries({
+      title,
+      description,
+      image,
+      "image:alt": alt,
+    })) {
+      tags.push(
+        '<meta property="og:' + key + '" content="' + value + '">',
+        '<meta name="twitter:' + key + '" content="' + value + '">',
+      );
+    }
+    if (site) {
+      const url = site + lang + "/";
+      tags.push(
+        '<link rel="canonical" href="' + url + '">',
+        '<meta property="og:url" content="' + url + '">',
+      );
+      for (const code of ["ru", "en", "x-default"])
+        tags.push(
+          '<link rel="alternate" hreflang="' +
+            code +
+            '" href="' +
+            site +
+            (code === "x-default" ? "" : code + "/") +
+            '">',
+        );
+    }
+    tags.push(
+      '<script type="application/ld+json">' +
+        JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "WebApplication",
+          name: "Farmstead",
+          applicationCategory: "DesignApplication",
+          operatingSystem: "Web",
+          inLanguage: lang,
+          description,
+        }) +
+        "</script>",
+    );
+    return html
+      .replace('<html lang="ru">', '<html lang="' + lang + '">')
+      .replace("<!--metadata-->", tags.join("\n"))
+      .replace(
+        "<!--intro-->",
+        "<h1>" +
+          title +
+          "</h1><p>" +
+          description +
+          "</p><p>" +
+          messages.noScript +
+          "</p>",
+      );
+  }
   return {
     define: { __GAME_BASE__: JSON.stringify(gameBase) },
     build: { assetsDir: "static", copyPublicDir: false },
@@ -47,19 +121,12 @@ export default defineConfig(({ mode, command }) => {
           watchFile(file, { interval: 1000, persistent: false }, refresh);
           server.httpServer?.once("close", () => unwatchFile(file, refresh));
         },
-        transformIndexHtml(html) {
-          const image = (site || "/") + "share.png";
-          const tags = [
-            '<link rel="icon" href="' + gameBase + 's0.png">',
-            '<meta property="og:image" content="' + image + '">',
-            '<meta name="twitter:image" content="' + image + '">',
-          ];
-          if (site)
-            tags.push(
-              '<link rel="canonical" href="' + site + '">',
-              '<meta property="og:url" content="' + site + '">',
-            );
-          return html.replace("</head>", tags.join("\n") + "\n</head>");
+        transformIndexHtml(html, ctx) {
+          if (command === "build") return html;
+          return localize(
+            html,
+            (ctx.originalUrl || ctx.path).startsWith("/en/") ? "en" : "ru",
+          );
         },
         generateBundle() {
           this.emitFile({
@@ -74,16 +141,27 @@ export default defineConfig(({ mode, command }) => {
               type: "asset",
               fileName: "sitemap.xml",
               source:
-                '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>' +
-                site +
-                "</loc></url></urlset>",
+                '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
+                ["ru", "en"]
+                  .map((lang) => "<url><loc>" + site + lang + "/</loc></url>")
+                  .join("") +
+                "</urlset>",
             });
         },
         writeBundle({ dir }) {
+          const template = readFileSync(resolve(dir, "index.html"), "utf8");
+          for (const lang of ["ru", "en"]) {
+            mkdirSync(resolve(dir, lang), { recursive: true });
+            writeFileSync(
+              resolve(dir, lang, "index.html"),
+              localize(template, lang),
+            );
+          }
+          writeFileSync(resolve(dir, "index.html"), localize(template, "ru"));
           // Only ship generated sprites and tables. Local save overrides stay private.
           for (const name of readdirSync("public")) {
             if (
-              /^(config\.js|lucide\.min\.js|share\.png|nunito-.*\.woff2)$/.test(
+              /^(config\.js|lucide\.min\.js|xjunimodance\.gif|junimo-still\.png|share(-en)?\.png|nunito-.*\.woff2)$/.test(
                 name,
               )
             )

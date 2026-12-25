@@ -24,13 +24,13 @@ import { startEditor } from "./editor.js";
 import "./style.css";
 
 const categories = [
-  ["Постройки", "buildings", House],
-  ["Устройства", "machines", Cog],
-  ["Растения", "plants", Sprout],
-  ["Дорожки", "paths", Fence],
-  ["Декор", "decor", Lamp],
-  ["Метки", "markers", Package],
-  ["Мебель", "furniture", Armchair],
+  ["buildings", House],
+  ["machines", Cog],
+  ["plants", Sprout],
+  ["paths", Fence],
+  ["decor", Lamp],
+  ["markers", Package],
+  ["furniture", Armchair],
 ];
 const furnitureGroups = {
   seating: ["chair", "bench", "armchair", "couch"],
@@ -49,7 +49,11 @@ function furnitureGroup(type) {
     ) ?? "otherFurniture"
   );
 }
-const normalize = (text) => text.toLowerCase().replaceAll("ё", "е");
+const normalize = (text) =>
+  text
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "");
 
 function Catalog({ editor }) {
   const [query, search] = useState("");
@@ -62,7 +66,7 @@ function Catalog({ editor }) {
     list.current.scrollTop = 0;
   }, [query, category, filter]);
   const q = normalize(query.trim());
-  const furnitureTab = !q && categories[category][1] === "furniture";
+  const furnitureTab = !q && categories[category][0] === "furniture";
   const cards = Object.entries(editor.cat).filter(
     ([id, data]) =>
       data.cat &&
@@ -102,7 +106,7 @@ function Catalog({ editor }) {
         <kbd>/</kbd>
       </label>
       <nav>
-        {categories.map(([, key, Icon], i) => (
+        {categories.map(([key, Icon], i) => (
           <button
             key={key}
             id={"cat" + i}
@@ -159,7 +163,7 @@ function Catalog({ editor }) {
         </label>
       )}
       <div className="row" id="section">
-        {t(q ? "results" : categories[category][1])}
+        {t(q ? "results" : categories[category][0])}
         <small>{cards.length}</small>
       </div>
       <div id="list" ref={list}>
@@ -178,7 +182,7 @@ function Catalog({ editor }) {
           const title = [
             editor.itemName(b),
             restriction,
-            b.cat === "Метки" && t("marker"),
+            b.cat === "markers" && t("marker"),
             b.cost > 0 && b.cost + t("gold"),
             ...(b.materials || []).map(
               ([m, c, en]) => (language === "en" ? en : m) + " × " + c,
@@ -215,7 +219,7 @@ function Catalog({ editor }) {
 }
 
 function Header({ editor }) {
-  const next = language === "ru" ? "English" : "Русский";
+  const next = t("languageName", language === "ru" ? "en" : "ru");
   return (
     <header>
       <div className="brand">
@@ -284,10 +288,18 @@ function Farmstead() {
   const [editor, setEditor] = useState(null);
   const [error, fail] = useState(null);
   useEffect(() => {
-    startEditor(setEditor).catch((e) => {
-      console.error(e);
-      fail(e.message);
-    });
+    startEditor(setEditor)
+      .catch((e) => {
+        console.error(e);
+        fail(e.message);
+      })
+      .finally(() => {
+        document.getElementById("root").inert = false;
+        const boot = document.getElementById("boot");
+        if (!boot) return;
+        boot.classList.add("ready");
+        setTimeout(() => boot.remove(), 200);
+      });
   }, []);
   if (error)
     return (

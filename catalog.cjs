@@ -1,4 +1,5 @@
-﻿const read = require("./read.cjs"),
+const labels = require("./src/locales/catalog.json");
+const read = require("./read.cjs"),
   { tex, save } = require("./maps.cjs"),
   { PNG } = require("pngjs"),
   fs = require("fs");
@@ -86,8 +87,8 @@ for (let k of [
     }
     add(
       id,
-      k === "Farmhouse" ? "Дом фермера" : localized(v.Name || b.Name),
-      "Постройки",
+      k === "Farmhouse" ? labels.farmhouse : localized(v.Name || b.Name),
+      "buildings",
       im,
       w,
       h,
@@ -139,14 +140,14 @@ for (let [recipe, s] of Object.entries(recipes)) {
     id = result.split(" ")[0],
     isBig = flag === "true",
     floor = Object.values(floors).find((v) => v.ItemId === id);
-  let cat = isBig ? "Устройства" : "Метки";
-  if (floor || /Fence|Gate/.test(recipe)) cat = "Дорожки";
+  let cat = isBig ? "machines" : "markers";
+  if (floor || /Fence|Gate/.test(recipe)) cat = "paths";
   else if (
     /Grass Starter|Sprinkler|Scarecrow|Tree Seed|Tea Sapling/.test(recipe)
   )
-    cat = "Растения";
+    cat = "plants";
   else if (/Brazier|Sign|Lamp-post|Campfire|Torch|Statue|Tub o/.test(recipe))
-    cat = "Декор";
+    cat = "decor";
   item(id, isBig, cat, {
     recipe,
     materials: m.match(/\S+ \S+/g).map((z) => {
@@ -156,7 +157,7 @@ for (let [recipe, s] of Object.entries(recipes)) {
   });
 }
 for (let [id, v] of Object.entries(floors)) {
-  if (!catalog["o" + v.ItemId]) item(v.ItemId, false, "Дорожки");
+  if (!catalog["o" + v.ItemId]) item(v.ItemId, false, "paths");
   let k = "o" + v.ItemId,
     b = catalog[k];
   b.floor = id;
@@ -177,7 +178,7 @@ for (let [id, v] of Object.entries(floors)) {
 }
 for (const [id, { Texture }] of Object.entries(read("Data/Fences"))) {
   if (id === "325") continue;
-  if (!catalog["o" + id]) item(id, false, "Дорожки");
+  if (!catalog["o" + id]) item(id, false, "paths");
   let b = catalog["o" + id];
   b.fence = Number(Texture.match(/Fence(\d+)$/i)?.[1]) || id;
   save(b.file + "-fence", tex(Texture));
@@ -208,26 +209,17 @@ function matureTree(type, season) {
   }
   return tree;
 }
-const treeLabels = {
-  1: ["Дуб", "Oak"],
-  2: ["Клён", "Maple"],
-  3: ["Сосна", "Pine"],
-  6: ["Пальма", "Palm"],
-  7: ["Грибное дерево", "Mushroom Tree"],
-  8: ["Красное дерево", "Mahogany"],
-  9: ["Пальма II", "Palm II"],
-  13: ["Мистическое дерево", "Mystic Tree"],
-};
+const { treeLabels } = labels;
 for (const [t, tree] of Object.entries(wild)) {
   const seed = objects[tree.SeedItemId?.replace(/^\(O\)/, "")]?.DisplayName;
   const [n, en] =
     treeLabels[t] ??
     (tree.SeedItemId === "MossySeed"
-      ? ["Дерево зелёного дождя " + t, "Green Rain Tree " + t]
+      ? [labels.rainTree + t, "Green Rain Tree " + t]
       : seed
         ? [localized(seed), localized(seed, english)]
-        : ["Дерево " + t, "Tree " + t]);
-  add("t" + t, n, "Растения", matureTree(t, "spring"), 1, 1, {
+        : [labels.tree + t, "Tree " + t]);
+  add("t" + t, n, "plants", matureTree(t, "spring"), 1, 1, {
     en,
     tree: true,
     seasonal: true,
@@ -247,7 +239,7 @@ for (const [id, tree] of Object.entries(read("Data/FruitTrees"))) {
     cut(tree.Texture, col * 48, tree.TextureSpriteRow * 80, 48, 80);
   const name = localized(tree.DisplayName),
     en = localized(tree.DisplayName, english);
-  add(key, name, "Растения", sprite(4), 1, 1, {
+  add(key, name, "plants", sprite(4), 1, 1, {
     en,
     tree: true,
     seasonal: true,
@@ -266,7 +258,7 @@ for (let [seed, b] of Object.entries(read("Data/Crops"))) {
     add(
       "c" + seed,
       localized(obj.DisplayName),
-      "Растения",
+      "plants",
       cut(
         b.Texture,
         (n % 2) * 128 + 16 * (b.DaysInPhase.length + 1),
@@ -281,8 +273,8 @@ for (let [seed, b] of Object.entries(read("Data/Crops"))) {
 }
 add(
   "grass",
-  "Трава",
-  "Растения",
+  labels.grass,
+  "plants",
   cut("TerrainFeatures/grass", 0, 0, 15, 20),
   1,
   1,
@@ -297,8 +289,8 @@ for (const [season, x, y] of [
 }
 add(
   "dirt",
-  "Грядка",
-  "Растения",
+  labels.dirt,
+  "plants",
   cut("TerrainFeatures/hoeDirt", 16, 16, 16, 16),
 );
 for (let id of [
@@ -311,7 +303,7 @@ for (let id in big)
     !catalog["b" + id] &&
     (big[id].CanBePlacedOutdoors || big[id].CanBePlacedIndoors)
   )
-    item(id, true, "Декор");
+    item(id, true, "decor");
 // Stages 3 and 4 share the same tall sapling frame.
 const youngFrames = {
   seed: [32, 128, 16, 16],
@@ -329,8 +321,8 @@ for (const type of Object.keys(wild)) {
     const frame = (season) => cut(treeSheet(type, season), ...rect);
     add(
       id,
-      stump ? "Пень" : "Саженец",
-      id === "sapling" ? "Растения" : "",
+      stump ? labels.stump : labels.sapling,
+      id === "sapling" ? "plants" : "",
       frame("spring"),
       1,
       1,
@@ -343,7 +335,7 @@ for (const type of Object.keys(wild)) {
 for (let id of [600, 602, 622, 672, 752, 754, 756, 758])
   add(
     "rock" + id,
-    "Препятствие",
+    labels.obstacle,
     "",
     cut("Maps/springobjects", (id % 24) * 16, Math.floor(id / 24) * 16, 32, 32),
     2,
@@ -352,18 +344,8 @@ for (let id of [600, 602, 622, 672, 752, 754, 756, 758])
 for (let id of [590, 95, "SeedSpot", 93, 463, 464])
   if (!catalog["o" + id] && objects[id]) item(id, false, "");
 for (let id of ["o464", "o463", "o710", "o746", "o926", "oTentKit"])
-  catalog[id].cat = "Декор";
-for (let [n, v] of Object.entries({
-  "Plank Cabin": "Дощатый домик",
-  "Log Cabin": "Сруб",
-  "Neighbor Cabin": "Дом соседа",
-  "Rustic Cabin": "Сельский дом",
-  "Beach Cabin": "Пляжный дом",
-  "Trailer Cabin": "Вагончик",
-  "Stone Pet Bowl": "Каменная миска",
-  "Hay Pet Bowl": "Миска с сеном",
-}))
-  catalog[n].name = v;
+  catalog[id].cat = "decor";
+for (const [n, v] of Object.entries(labels.buildings)) catalog[n].name = v;
 const mailbox = blds.Farmhouse.DrawLayers.find(
   (layer) => layer.Id === "Default_Mailbox",
 );
@@ -373,7 +355,7 @@ catalog.Farmhouse.mailbox = {
   x: mailbox.DrawPosition.x / 16,
   y: mailbox.DrawPosition.y / 16,
 };
-catalog.Farmhouse.keywords = "почтовый ящик";
+catalog.Farmhouse.keywords = labels.mailboxKeywords;
 const house = blds.Farmhouse;
 const { height: facadeHeight } = house.SourceRect;
 catalog.Farmhouse.facades = [catalog.Farmhouse.file];
@@ -391,7 +373,7 @@ for (const stage of [1, 2]) {
   );
   catalog.Farmhouse.facades.push(file);
 }
-catalog.b55.keywords = "статуя со звездой звезда статуя джунимо";
+catalog.b55.keywords = labels.statueKeywords;
 
 const furnitureDefaults = {
   chair: [1, 2, 1, 1],
@@ -444,7 +426,7 @@ for (const [id, record] of Object.entries(read("Data/Furniture"))) {
   add(
     "f" + id,
     localized(name),
-    "Мебель",
+    "furniture",
     cut(sheet, x, y, width * 16, height * 16),
     w,
     h,
@@ -464,7 +446,7 @@ if (!catalog.o178) item(178, false, "");
 // The game describes standard sprinkler coverage as an adjacent tile count.
 for (const [id, obj] of Object.entries(objects)) {
   if (!/sprinkler$/i.test(obj.Name)) continue;
-  if (!catalog["o" + id]) item(id, false, "Растения");
+  if (!catalog["o" + id]) item(id, false, "plants");
   const sprinkler = catalog["o" + id];
   const count = Number(
     localized(obj.Description, english).match(/(\d+) adjacent tiles/i)?.[1],
@@ -480,7 +462,7 @@ for (const [id, obj] of Object.entries(objects)) {
 const missingSprites = [];
 for (const id of Object.keys(objects)) {
   if (catalog["o" + id]) continue;
-  item(id, false, "Метки", { marker: true });
+  item(id, false, "markers", { marker: true });
   const file = "public/assets/" + catalog["o" + id].file + ".png";
   if (
     !PNG.sync.read(fs.readFileSync(file)).data.some((v, i) => i % 4 === 3 && v)
@@ -534,7 +516,8 @@ for (const [size, frames] of bushFrames.entries()) {
       width * 16,
       size === 0 || y === 96 ? 32 : 48,
     );
-    if (season === 0) add(id, "Куст", "", sprite, width, 1, { seasonal: true });
+    if (season === 0)
+      add(id, labels.bush, "", sprite, width, 1, { seasonal: true });
     else
       save(catalog[id].file + ["", "summer", "fall", "winter"][season], sprite);
   }

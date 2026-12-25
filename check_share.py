@@ -1,0 +1,41 @@
+"""Verify localized previews without JavaScript and the editor's share URLs."""
+import functools
+import http.server
+import threading
+from playwright.sync_api import sync_playwright
+
+
+class Handler(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+
+with http.server.ThreadingHTTPServer(
+    ("127.0.0.1", 0), functools.partial(Handler, directory="dist")
+) as server, sync_playwright() as pw:
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    url = f"http://127.0.0.1:{server.server_port}"
+    browser = pw.chromium.launch(executable_path=pw.chromium.executable_path)
+    bot = browser.new_page(java_script_enabled=False)
+    for lang, locale, image in [("ru","ru_RU","share.png"),("en","en_US","share-en.png")]:
+        bot.goto(f"{url}/{lang}/")
+        assert bot.locator('[property="og:locale"]').get_attribute("content") == locale
+        for selector in ['[property="og:image"]','[name="twitter:image"]']:
+            assert bot.locator(selector).get_attribute("content").endswith("/"+image)
+        assert bot.request.get(url+"/"+image).headers["content-type"] == "image/png"
+        page = browser.new_page(locale=locale.replace("_","-"))
+        page.set_default_timeout(5000)
+        page.goto(url)
+        page.wait_for_selector(".card")
+        assert page.url == f"{url}/{lang}/"
+        other = "en" if lang == "ru" else "ru"
+        page.click("#language")
+        assert page.url == f"{url}/{other}/"
+        for path, expected in [("/",other), (f"/{lang}/",lang)]:
+            page.goto(url+path)
+            page.wait_for_selector(".card")
+            assert page.locator("html").get_attribute("lang") == expected
+        page.close()
+    browser.close()
+    server.shutdown()
+    print("Russian and English static cards, language selection and links OK")

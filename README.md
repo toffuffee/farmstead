@@ -52,6 +52,8 @@ Run `npm run test:update` on a machine with game files to simulate new records. 
 
 ## Deploy a static site
 
+The root page opens in the saved interface language or the first supported browser language. Switching languages updates the address to `/ru/` or `/en/`. Copy that address to share the matching Open Graph and Twitter card. The bare domain has a Russian preview. Serve both language directories as static HTML before applying any fallback rewrite.
+
 1. Build on a computer that has the game files. Run `npm ci` and `npm run choose-game` if you have not prepared the assets yet.
 2. Copy [.env.example](.env.example) to `.env.local` and set `SITE_URL` to your public origin, for example `https://planner.example.org`. This enables absolute social image URLs, canonical metadata and the sitemap.
 3. Run `npm run update-game`. Use `npm run preview` to inspect the production build locally.

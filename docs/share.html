@@ -1,31 +1,71 @@
 <!doctype html>
+<html lang="en">
 <meta charset="utf-8">
+<title>Farmstead · Open Graph · 1200 × 630</title>
 <style>
-@font-face{font-family:Nunito;src:url(../public/nunito-latin-wght-normal.woff2)}
-body{margin:0;width:1200px;height:630px;overflow:hidden;background:#183c30;color:#fff9de;font-family:Nunito;display:flex;align-items:center}
-main{margin-left:76px;z-index:1}
-small{display:flex;align-items:center;gap:14px;color:#b9dfa3;font:900 20px Nunito;letter-spacing:4px}
-h1{font:1000 112px Nunito;letter-spacing:-7px;line-height:1;margin:26px 0 15px}
-p{font:750 36px Nunito;margin:0;color:#e9f4d6;letter-spacing:-1px}
-footer{display:flex;gap:10px;margin-top:55px}
-span{border:2px solid #61846d;padding:8px 18px;font:800 21px Nunito;border-radius:28px;color:#e9f4d6}
-section{position:absolute;left:745px;top:-126px;transform:rotate(-12deg);display:grid;grid-template-columns:repeat(3,164px);grid-auto-rows:164px;gap:14px}
-article{border-radius:26px;display:grid;place-items:center;box-shadow:0 6px #102f23;background:#81b978}
-svg{width:85px;height:85px;stroke-width:1.55;color:#183c30}
-small svg{color:#f8cc6b;width:34px;height:34px;stroke-width:2.4}
+  @font-face { font-family: Nunito; src: url(../public/nunito-latin-wght-normal.woff2); }
+  @font-face { font-family: Nunito; src: url(../public/nunito-cyrillic-wght-normal.woff2); unicode-range: U+0400-04FF; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Nunito, sans-serif; }
+  main { width: 1200px; height: 630px; position: relative; overflow: hidden; background: #102f26; }
+  img { image-rendering: pixelated; }
+  .farm { position: absolute; width: 2880px; left: -1500px; top: -304px; }
+  .shade { position: absolute; inset: 0; background:
+    linear-gradient(90deg, #0d3027 0%, #0d3027f7 25%, #0d3027de 39%, #0d302700 67%),
+    linear-gradient(0deg,#102f2655,transparent 35%); }
+  .copy { position: absolute; left: 62px; top: 116px; color: #fff9db; }
+  .game { display:flex; align-items:center; gap:16px; font-size:29px; font-weight:1000;
+    letter-spacing:4px; color:#ffda80; text-transform: uppercase; }
+  .game img { width: 48px; }
+  h1 { margin: 20px 0 0 -5px; font-size: 112px; font-weight: 1000; line-height: 1;
+    letter-spacing: -6px; text-shadow: 0 6px #071f19; }
+  p { margin: 10px 0 46px; font-size: 46px; font-weight: 800; letter-spacing: -1.5px; }
+  .palette { display:flex; gap:10px; padding: 10px; background:#fffbee; width:fit-content;
+    border-radius:21px; box-shadow:0 6px 0 #09251ba6,0 8px 18px #09251b66; }
+  .palette div { display:grid; place-items:center; width:82px; height:82px;
+    background:#eeeada; border-radius:12px; }
+  .palette img { max-width:68px; max-height:68px; }
+  .palette .active { background:#daf2be; box-shadow:inset 0 0 0 4px #337348; }
+  .selection { position:absolute; left:794px; top:158px; width:252px; height:140px;
+    outline:4px solid #fcffde; box-shadow:0 0 0 7px #216334;
+    background:linear-gradient(90deg,#fff7 1px,transparent 1px) 0 0/28px 28px,
+      linear-gradient(#fff7 1px,transparent 1px) 0 0/28px 28px,#96ff5f25; }
+  .selection i { position:absolute; width:17px; height:17px; background:#fffde8;
+    border:3px solid #216334; border-radius:3px; }
+  .selection i:nth-child(odd) { left:-9px; }
+  .selection i:nth-child(even) { right:-9px; }
+  .selection i:nth-child(-n+2) { top:-9px; }
+  .selection i:nth-child(n+3) { bottom:-9px; }
+  .selection b { position:absolute; top:156px; left:50%; transform:translateX(-50%);
+    background:#164830; color:#fffdea; border-radius:12px; padding:4px 17px;
+    font-weight:1000; font-size:26px; box-shadow:0 4px 8px #0004; }
+  svg { position:absolute; left:1015px; top:258px; filter: drop-shadow(0 5px 1px #0006); }
 </style>
-<main><small><i data-lucide="sprout"></i>STARDEW VALLEY</small><h1>Farmstead</h1>
-<p>Plan your farm, tile by tile.</p>
-<footer><span>Save import</span><span>Interiors</span><span>PNG export</span></footer></main>
-<section></section>
-<script src="../public/lucide.min.js"></script>
-<script>
-const colors=["#9ec686","#ffcd77","#fef2cc","#e6916d","#81baa7"];
-"tree-pine shovel flower-2 wheat sun leaf house sprout apple fence trees carrot flower-2 watering-can tree-pine".split(" ").forEach((icon,i)=>{
- const el=document.createElement("article");
- el.style.background=colors[[4,2,1,1,4,0,2,0,3,3,1,4,0,2,1][i]];
- el.innerHTML='<i data-lucide="'+icon+'"></i>';
- document.querySelector("section").append(el);
-});
-lucide.createIcons();
+<main>
+  <img class="farm" src="editor.png" alt="">
+  <div class="shade"></div>
+  <div class="selection"><i></i><i></i><i></i><i></i><b>9 × 5</b></div>
+  <svg width="86" height="96" viewBox="0 0 86 96" aria-hidden="true">
+    <path d="M6 5 76 48 45 53 64 82 48 91 30 60 8 82Z" fill="#fffdf3" stroke="#142d23" stroke-width="6" stroke-linejoin="round"/>
+  </svg>
+  <section class="copy">
+    <div class="game"><img src="../public/assets/s1443.png" alt="">Stardew Valley</div>
+    <h1>Farmstead</h1>
+    <p>Farm Layout Planner</p>
+    <div class="palette">
+      <div class="active"><img src="../public/assets/s9.png" alt=""></div>
+      <div><img src="../public/assets/s0.png" alt=""></div>
+      <div><img src="../public/assets/s1.png" alt=""></div>
+      <div><img src="../public/assets/s8.png" alt=""></div>
+      <div><img src="../public/assets/s2.png" alt=""></div>
+      <div><img src="../public/assets/s5.png" alt=""></div>
+    </div>
+  </section>
+</main>
+<script type="module">
+  const lang = new URLSearchParams(location.search).get("lang") === "ru" ? "ru" : "en";
+  const messages = await fetch("../src/locales/" + lang + ".json").then(r => r.json());
+  document.documentElement.lang = lang;
+  document.querySelector(".copy p").textContent = messages.shareSubtitle;
 </script>
+</html>
