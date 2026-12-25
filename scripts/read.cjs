@@ -40,11 +40,9 @@ for (const [key, s] of Object.entries(plugin.schemes)) {
 x.addSchemes(plugin.schemes);
 x.addEnum(plugin.enums);
 console.log = console.debug = () => {};
-read.content = require("node:path").resolve(
-  process.env.SDV ||
-    "C:/Program Files (x86)/Steam/steamapps/common/Stardew Valley",
-  "Content",
-);
+const installation = require("./game-path.cjs").findGame();
+if (!installation) throw Error("Stardew Valley not found. Set SDV or run npm run choose-game.");
+read.content = require("node:path").join(installation.game, "Content");
 function read(name) {
   const b = fs.readFileSync(
     read.content + "/" + name.replaceAll("\\", "/") + ".xnb",

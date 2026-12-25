@@ -2,9 +2,7 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs"),
   path = require("node:path");
-if (!process.env.SDV && fs.existsSync(".game-path"))
-  process.env.SDV = fs.readFileSync(".game-path", "utf8").trim();
-const original = require("./read.cjs");
+const original = require("../scripts/read.cjs");
 function read(table) {
   const data = original(table);
   switch (table) {
@@ -30,8 +28,8 @@ function read(table) {
   return data;
 }
 read.content = original.content;
-require.cache[require.resolve("./read.cjs")].exports = read;
-const { farms, rooms } = require("./discover.cjs")();
+require.cache[require.resolve("../scripts/read.cjs")].exports = read;
+const { farms, rooms } = require("../scripts/discover.cjs")();
 assert.ok(farms.some((f) => f.id === "TestFarm"));
 assert.ok(rooms.has("FarmCave"));
 const root = process.cwd();
@@ -39,7 +37,7 @@ const stage = fs.mkdtempSync(path.resolve(".update-test-"));
 try {
   process.chdir(stage);
   fs.mkdirSync("public/assets", { recursive: true });
-  require("./catalog.cjs");
+  require("../scripts/catalog.cjs");
   const cat = JSON.parse(fs.readFileSync("public/assets/items.json", "utf8"));
   for (const id of [
     "TestShed",

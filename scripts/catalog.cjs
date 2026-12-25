@@ -1,4 +1,4 @@
-const labels = require("./src/locales/catalog.json");
+const labels = require("../src/locales/catalog.json");
 const read = require("./read.cjs"),
   { tex, save } = require("./maps.cjs"),
   { PNG } = require("pngjs"),

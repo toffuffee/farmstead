@@ -142,7 +142,7 @@ function update({ game, archive, build }) {
       ? inventory(live)
       : {};
     const run = (script) =>
-      execFileSync(process.execPath, [path.resolve(script)], {
+      execFileSync(process.execPath, [path.join(__dirname, script)], {
         cwd: stage,
         stdio: ["ignore", "ignore", "inherit"],
         env: { ...process.env, SDV: game || "" },

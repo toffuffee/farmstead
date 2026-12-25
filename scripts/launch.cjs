@@ -1,9 +1,10 @@
 const fs = require("node:fs");
-const path = require("node:path");
+const { findGame, resolveGame } = require("./game-path.cjs");
 const { execFileSync } = require("node:child_process");
 const action = process.argv[2] || "start";
 const settings = ".game-path";
 function choose() {
+  if (process.argv[3]) return process.argv[3];
   if (process.platform === "win32") {
     return execFileSync(
       "powershell.exe",
@@ -18,41 +19,33 @@ function choose() {
       { encoding: "utf8" },
     ).trim();
   }
-  return process.argv[3] || "";
+  return "";
 }
-function generate() {
-  let game =
-    action === "choose"
-      ? choose()
-      : process.env.SDV ||
-        (fs.existsSync(settings) && fs.readFileSync(settings, "utf8").trim()) ||
-        "C:/Program Files (x86)/Steam/steamapps/common/Stardew Valley";
-  if (
-    ["start", "update"].includes(action) &&
-    process.platform === "win32" &&
-    !fs.existsSync(path.join(game, "Content", "Maps", "Farm.xnb"))
-  )
-    game = choose();
-  if (path.basename(game).toLowerCase() === "content")
-    game = path.dirname(game);
-  if (!game || !fs.existsSync(path.join(game, "Content", "Maps", "Farm.xnb"))) {
+function locate() {
+  let result = action === "choose" ? undefined : findGame({ settings, auto: process.argv[3] === "--auto" });
+  if (action === "choose" || (!result && ["start", "update"].includes(action) && process.platform === "win32"))
+    result = { game: resolveGame(choose()), source: "Manual" };
+  if (!result?.game) {
     console.error(
       "Choose the Stardew Valley folder with npm run choose-game, or set SDV to its path.",
     );
     process.exit(1);
   }
-  require("./assets.cjs").update({
-    game: path.resolve(game),
-    build: action === "update",
-  });
+  console.log(`[${result.source}] ${result.game}`);
+  return result.game;
+}
+function generate() {
+  const game = locate();
+  require("./assets.cjs").update({ game, build: action === "update" });
   if (action === "choose" || action === "start" || action === "update")
-    fs.writeFileSync(settings, path.resolve(game));
+    fs.writeFileSync(settings, game);
 }
 const archive =
   action === "import" ? process.argv[3] : process.env.FARMSTEAD_ASSETS;
 if (action === "import" && !archive)
   throw Error("Provide the path to assets.zip");
-if (action === "import" || (archive && ["ensure", "start"].includes(action))) {
+if (action === "find") locate();
+else if (action === "import" || (archive && ["ensure", "start"].includes(action))) {
   require("./assets.cjs").update({ archive });
 } else if (
   ["choose", "assets", "update"].includes(action) ||

@@ -4,7 +4,7 @@ import pathlib
 
 from playwright.sync_api import sync_playwright
 
-root = pathlib.Path(__file__).resolve().parent
+root = pathlib.Path(__file__).resolve().parents[1]
 
 
 def read_json(path):
@@ -24,7 +24,7 @@ with sync_playwright() as pp:
     p.on("pageerror", lambda e: print(e))
     p.on("console", lambda m: print(m.text[:120]) if m.type == "error" else None)
     p.goto("http://127.0.0.1:5177")
-    p.wait_for_timeout(700)
+    p.locator("#boot").wait_for(state="detached", timeout=15000)
 
     for d in (pathlib.Path(os.environ["APPDATA"]) / "StardewValley/Saves").glob(
         "*_*[0-9]"
@@ -76,10 +76,12 @@ with sync_playwright() as pp:
             assert p.locator(".card").count() == 3
             assert "Iridium Sprinkler" in p.inner_text("#list")
             p.reload()
+            p.locator("#boot").wait_for(state="detached", timeout=15000)
             p.wait_for_function(
                 "document.querySelector('#season').textContent.trim()==='Summer'"
             )
             p.fill("#search", "Sprinkler")
+            p.locator('.card[data-id="o645"]').wait_for()
             p.click("#language")
             assert p.locator('.card[data-id="o645"] span').inner_text() == iridium
     print("UI OK")

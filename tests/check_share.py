@@ -1,4 +1,5 @@
 """Verify localized previews without JavaScript and the editor's share URLs."""
+from pathlib import Path
 import functools
 import http.server
 import threading
@@ -11,7 +12,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
 
 with http.server.ThreadingHTTPServer(
-    ("127.0.0.1", 0), functools.partial(Handler, directory="dist")
+    ("127.0.0.1", 0), functools.partial(Handler, directory=Path(__file__).resolve().parents[1] / "dist")
 ) as server, sync_playwright() as pw:
     threading.Thread(target=server.serve_forever, daemon=True).start()
     url = f"http://127.0.0.1:{server.server_port}"

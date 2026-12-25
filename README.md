@@ -22,17 +22,24 @@ Farmstead opens your Stardew Valley save in a local browser editor. Move the coo
 
 Use Node.js 24 and a PC installation of Stardew Valley. The local asset pipeline has been tested on Windows with game version 1.6.15. The editor uses React and Vite.
 
-On Windows, double-click [Start Farmstead.cmd](./Start%20Farmstead.cmd). Press **C** to choose your Stardew Valley folder or its **Content** directory. The launcher installs dependencies on first use and remembers your selection in the ignored file `.game-path`. Press **S** to use the current setup.
+On Windows, double-click [Start Farmstead.cmd](./Start%20Farmstead.cmd) and press **S**. The launcher installs dependencies on first use. If the asset manifest is missing, it looks for Stardew Valley and generates the assets locally.
 
 You can also run the project from PowerShell.
 
 ```powershell
 npm ci
-npm run choose-game
 npm start
 ```
 
 Open [Farmstead](http://127.0.0.1:5177/). **EN** and **RU** change the interface language. Search works in both languages.
+
+### Find your game
+
+The launcher checks `SDV`, then `.game-path`, skipping missing or incomplete installations. On Windows it then checks Steam libraries (including other drives), Steam and GOG registry entries, and common GOG and Xbox Games folders on fixed drives. It checks for the farm map, objects and buildings in `Content`.
+
+- Run `npm run find-game` to print the selected folder and its source.
+- Run `npm run find-game -- --auto` to test discovery without using saved paths or changing any files.
+- Press **C** or run `npm run choose-game` to select the game folder or its **Content** directory manually. After successful generation the launcher saves the path in the ignored file `.game-path`. A valid `SDV` still takes priority on future runs.
 
 ## Update after a game patch
 
@@ -185,17 +192,17 @@ The build reads XNB files from the local game installation. Vite serves the deve
 
 | File | Responsibility |
 | --- | --- |
-| [read.cjs](read.cjs) | Read game data and register the XNB schemas |
-| [maps.cjs](maps.cjs) | Build seasonal map layers, terrain masks and bush positions |
-| [catalog.cjs](catalog.cjs) | Generate sprites, footprints, recipes and localized item names |
-| [interiors.cjs](interiors.cjs) | Generate indoor maps, floors, walls and planting zones |
+| [scripts/read.cjs](scripts/read.cjs) | Read game data and register the XNB schemas |
+| [scripts/maps.cjs](scripts/maps.cjs) | Build seasonal map layers, terrain masks and bush positions |
+| [scripts/catalog.cjs](scripts/catalog.cjs) | Generate sprites, footprints, recipes and localized item names |
+| [scripts/interiors.cjs](scripts/interiors.cjs) | Generate indoor maps, floors, walls and planting zones |
 | [src/Farmstead.jsx](src/Farmstead.jsx) | React application, catalog and location picker |
 | [src/rooms.js](src/rooms.js) | Connect buildings and room layouts |
 | [src/model.js](src/model.js) | Parse XML saves and JSON plans, generate the demo |
 | [src/editor.js](src/editor.js) | Render the canvas, handle tools, history and exports |
 | [src/i18n.js](src/i18n.js) | Translate interface text between English and Russian |
 
-Run `npm test` to verify the pack manifest, catalog, sprites, interiors and seasonal layers for each detected map.
+Run `npm test` to verify game discovery, the pack manifest, catalog, sprites, interiors and seasonal layers for each detected map.
 
 <details>
 <summary><strong>Run the browser checks</strong></summary>
@@ -205,8 +212,10 @@ With Farmstead running, open a second PowerShell window in the project folder. T
 ```powershell
 python -m pip install playwright
 python -m playwright install chromium
-python check.py
-python check_rooms.py
+python tests/check.py
+python tests/check_rooms.py
+npm run build
+python tests/check_share.py
 ```
 
 </details>
