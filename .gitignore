@@ -1,0 +1,10 @@
+node_modules/
+public/assets/
+*.log
+dist/
+.game-path
+.env.local
+__pycache__/
+release/
+.update-*/
+.trial-*/

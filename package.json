@@ -1,0 +1,36 @@
+{
+  "name": "farm-planner",
+  "version": "1.0.0",
+  "description": "",
+  "private": true,
+  "scripts": {
+    "test": "node verify.cjs",
+    "test:update": "node check_update.cjs",
+    "start": "node launch.cjs",
+    "dev": "vite",
+    "assets": "node launch.cjs assets",
+    "update-game": "node launch.cjs update",
+    "import-assets": "node launch.cjs import",
+    "choose-game": "node launch.cjs choose",
+    "build": "node launch.cjs ensure && vite build",
+    "preview": "vite preview"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "@fontsource-variable/nunito": "^5.3.1",
+    "@vitejs/plugin-react": "^6.4.0",
+    "lucide": "^1.96.0",
+    "lucide-react": "^1.96.0",
+    "pngjs": "^7.0.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "vite": "^8.4.6",
+    "xnb": "^1.3.0-a"
+  },
+  "devDependencies": {
+    "fflate": "^0.8.4"
+  }
+}

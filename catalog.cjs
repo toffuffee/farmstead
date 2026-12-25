@@ -1,0 +1,565 @@
+﻿const read = require("./read.cjs"),
+  { tex, save } = require("./maps.cjs"),
+  { PNG } = require("pngjs"),
+  fs = require("fs");
+let catalog = {},
+  recipes = read("Data/CraftingRecipes"),
+  strings = {},
+  english = {};
+for (let k of ["Objects", "BigCraftables", "Buildings", "Furniture"]) {
+  Object.assign(strings, read("Strings/" + k + ".ru-RU"));
+  Object.assign(english, read("Strings/" + k));
+}
+function localized(s, table = strings) {
+  return table[s.split(":").pop().replace("]", "")] || s;
+}
+let num = 0;
+function cut(n, x, y, w, h) {
+  let im = tex(n),
+    out = new PNG({ width: w, height: h });
+  PNG.bitblt(im, out, x, y, w, h, 0, 0);
+  return out;
+}
+function add(id, name, cat, img, w = 1, h = 1, extra = {}) {
+  let file = "s" + num++;
+  save(file, img);
+  catalog[id] = { name, cat, file, w, h, ...extra };
+}
+let blds = read("Data/Buildings");
+for (let k of [
+  ...new Set([
+    "Barn",
+    "Coop",
+    "Silo",
+    "Shed",
+    "Stable",
+    "Mill",
+    "Well",
+    "Fish Pond",
+    "Greenhouse",
+    "Farmhouse",
+    "Cabin",
+    "Junimo Hut",
+    ...Object.keys(blds),
+  ]),
+]) {
+  let b = blds[k],
+    r = b.SourceRect;
+  for (let v of [b, ...(b.Skins || [])]) {
+    let id = v === b ? k : v.Id,
+      n = v.Texture || b.Texture,
+      w = b.Size.x,
+      h = b.Size.y;
+    let im = cut(
+      n,
+      k === "Farmhouse" ? 16 : r.x,
+      r.y,
+      w * 16,
+      k === "Fish Pond" ? 80 : r.height || tex(n).height,
+    );
+    if (k === "Fish Pond")
+      for (let i = 0; i < 6400; i++)
+        if (
+          im.data[i * 4 + 3] === 0 &&
+          i % 80 > 7 &&
+          i % 80 < 72 &&
+          i > 640 &&
+          i < 5760
+        )
+          im.data.writeUInt32BE(0x439edaff, i * 4);
+    if (k === "Mill") {
+      const { SourceRect: src, DrawPosition: pos } = b.DrawLayers.find(
+        (layer) => layer.Id === "Default_WindSails",
+      );
+      const sails = cut(n, src.x, src.y, src.width, src.height);
+      for (let y = 0; y < src.height; y++)
+        for (let x = 0; x < src.width; x++) {
+          const from = (y * src.width + x) * 4;
+          if (sails.data[from + 3])
+            sails.data.copy(
+              im.data,
+              ((y + pos.y) * im.width + x + pos.x) * 4,
+              from,
+              from + 4,
+            );
+        }
+    }
+    add(
+      id,
+      k === "Farmhouse" ? "Дом фермера" : localized(v.Name || b.Name),
+      "Постройки",
+      im,
+      w,
+      h,
+      {
+        en: v === b ? localized(b.Name, english) : id,
+        cost: b.BuildCost,
+        materials: b.BuildMaterials,
+        allowsFloor: b.AllowsFlooringUnderneath,
+        interior: v.IndoorMap || b.IndoorMap || undefined,
+        placementTiles: b.AdditionalPlacementTiles || undefined,
+      },
+    );
+  }
+}
+let objects = read("Data/Objects"),
+  big = read("Data/BigCraftables");
+function item(id, isBig, cat, extra = {}) {
+  let b = (isBig ? big : objects)[id],
+    key = (isBig ? "b" : "o") + id;
+  if (!b) throw Error(key);
+  let n = b.Texture || (isBig ? "TileSheets/Craftables" : "Maps/springobjects"),
+    cols = tex(n).width / 16,
+    h = isBig ? 32 : 16;
+  add(
+    key,
+    localized(b.DisplayName),
+    cat,
+    cut(
+      n,
+      (b.SpriteIndex % cols) * 16,
+      Math.floor(b.SpriteIndex / cols) * h,
+      16,
+      h,
+    ),
+    1,
+    1,
+    {
+      en: localized(b.DisplayName, english),
+      ...extra,
+      source: isBig ? "BigCraftables" : "Objects",
+      indoorsOnly: b.CanBePlacedOutdoors === false,
+      outdoorsOnly: b.CanBePlacedIndoors === false,
+    },
+  );
+}
+let floors = read("Data/FloorsAndPaths");
+for (let [recipe, s] of Object.entries(recipes)) {
+  let [m, , result, flag] = s.split("/"),
+    id = result.split(" ")[0],
+    isBig = flag === "true",
+    floor = Object.values(floors).find((v) => v.ItemId === id);
+  let cat = isBig ? "Устройства" : "Метки";
+  if (floor || /Fence|Gate/.test(recipe)) cat = "Дорожки";
+  else if (
+    /Grass Starter|Sprinkler|Scarecrow|Tree Seed|Tea Sapling/.test(recipe)
+  )
+    cat = "Растения";
+  else if (/Brazier|Sign|Lamp-post|Campfire|Torch|Statue|Tub o/.test(recipe))
+    cat = "Декор";
+  item(id, isBig, cat, {
+    recipe,
+    materials: m.match(/\S+ \S+/g).map((z) => {
+      let [ItemId, Amount] = z.split(" ");
+      return { ItemId, Amount };
+    }),
+  });
+}
+for (let [id, v] of Object.entries(floors)) {
+  if (!catalog["o" + v.ItemId]) item(v.ItemId, false, "Дорожки");
+  let k = "o" + v.ItemId,
+    b = catalog[k];
+  b.floor = id;
+  b.connectType = v.ConnectType;
+  b.cornerSize = v.CornerSize;
+  save(b.file, cut(v.Texture, v.Corner.x + 32, v.Corner.y + 16, 16, 16));
+  save(b.file + "-tiles", cut(v.Texture, v.Corner.x, v.Corner.y, 64, 64));
+  save(
+    b.file + "-winter",
+    cut(
+      v.WinterTexture || v.Texture,
+      (v.WinterCorner ?? v.Corner).x,
+      (v.WinterCorner ?? v.Corner).y,
+      64,
+      64,
+    ),
+  );
+}
+for (const [id, { Texture }] of Object.entries(read("Data/Fences"))) {
+  if (id === "325") continue;
+  if (!catalog["o" + id]) item(id, false, "Дорожки");
+  let b = catalog["o" + id];
+  b.fence = Number(Texture.match(/Fence(\d+)$/i)?.[1]) || id;
+  save(b.file + "-fence", tex(Texture));
+  save(b.file, cut(Texture, 16, 64, 16, 32));
+}
+const seasons = ["spring", "summer", "fall", "winter"];
+const wild = read("Data/WildTrees");
+function treeSheet(type, season) {
+  const textures = wild[type].Textures.filter((t) => !t.Condition);
+  return (
+    textures.find((t) => t.Season === seasons.indexOf(season)) ??
+    textures.find((t) => t.Season == null) ??
+    wild[type].Textures[0]
+  ).Texture;
+}
+function matureTree(type, season) {
+  const sheet = treeSheet(type, season);
+  const tree = cut(sheet, 0, 0, 48, 96);
+  // The trunk base is a separate sprite behind the crown, centered on the tile.
+  const base = cut(sheet, 32, 96, 16, 32);
+  for (let y = 0; y < base.height; y++) {
+    for (let x = 0; x < base.width; x++) {
+      const dest = ((64 + y) * tree.width + 16 + x) * 4;
+      if (tree.data[dest + 3]) continue;
+      const src = (y * base.width + x) * 4;
+      base.data.copy(tree.data, dest, src, src + 4);
+    }
+  }
+  return tree;
+}
+const treeLabels = {
+  1: ["Дуб", "Oak"],
+  2: ["Клён", "Maple"],
+  3: ["Сосна", "Pine"],
+  6: ["Пальма", "Palm"],
+  7: ["Грибное дерево", "Mushroom Tree"],
+  8: ["Красное дерево", "Mahogany"],
+  9: ["Пальма II", "Palm II"],
+  13: ["Мистическое дерево", "Mystic Tree"],
+};
+for (const [t, tree] of Object.entries(wild)) {
+  const seed = objects[tree.SeedItemId?.replace(/^\(O\)/, "")]?.DisplayName;
+  const [n, en] =
+    treeLabels[t] ??
+    (tree.SeedItemId === "MossySeed"
+      ? ["Дерево зелёного дождя " + t, "Green Rain Tree " + t]
+      : seed
+        ? [localized(seed), localized(seed, english)]
+        : ["Дерево " + t, "Tree " + t]);
+  add("t" + t, n, "Растения", matureTree(t, "spring"), 1, 1, {
+    en,
+    tree: true,
+    seasonal: true,
+    wildType: t,
+  });
+  for (let s of ["summer", "fall", "winter"])
+    save(
+      catalog["t" + t].file + s,
+      s === "winter" && tree.IsStumpDuringWinter
+        ? cut(treeSheet(t, s), 32, 96, 16, 32)
+        : matureTree(t, s),
+    );
+}
+for (const [id, tree] of Object.entries(read("Data/FruitTrees"))) {
+  const key = "fruit-" + id;
+  const sprite = (col) =>
+    cut(tree.Texture, col * 48, tree.TextureSpriteRow * 80, 48, 80);
+  const name = localized(tree.DisplayName),
+    en = localized(tree.DisplayName, english);
+  add(key, name, "Растения", sprite(4), 1, 1, {
+    en,
+    tree: true,
+    seasonal: true,
+    fruitType: id,
+    fruitRow: tree.TextureSpriteRow,
+  });
+  for (let stage = 0; stage < 4; stage++) {
+    add(key + "-" + stage, name, "", sprite(stage), 1, 1, { en, tree: true });
+    if (stage) save(catalog[key].file + seasons[stage], sprite(4 + stage));
+  }
+}
+for (let [seed, b] of Object.entries(read("Data/Crops"))) {
+  let n = b.SpriteIndex,
+    obj = objects[b.HarvestItemId];
+  if (obj)
+    add(
+      "c" + seed,
+      localized(obj.DisplayName),
+      "Растения",
+      cut(
+        b.Texture,
+        (n % 2) * 128 + 16 * (b.DaysInPhase.length + 1),
+        Math.floor(n / 2) * 32,
+        16,
+        32,
+      ),
+      1,
+      1,
+      { en: localized(obj.DisplayName, english) },
+    );
+}
+add(
+  "grass",
+  "Трава",
+  "Растения",
+  cut("TerrainFeatures/grass", 0, 0, 15, 20),
+  1,
+  1,
+  { seasonal: true },
+);
+for (const [season, x, y] of [
+  ["summer", 0, 20],
+  ["fall", 30, 40],
+  ["winter", 30, 80],
+]) {
+  save(catalog.grass.file + season, cut("TerrainFeatures/grass", x, y, 15, 20));
+}
+add(
+  "dirt",
+  "Грядка",
+  "Растения",
+  cut("TerrainFeatures/hoeDirt", 16, 16, 16, 16),
+);
+for (let id of [
+  0, 2, 294, 295, 343, 450, 674, 675, 676, 784, 785, 786, 792, 793, 794, 882,
+  883, 884,
+])
+  if (objects[id] && !catalog["o" + id]) item(id, false, "");
+for (let id in big)
+  if (
+    !catalog["b" + id] &&
+    (big[id].CanBePlacedOutdoors || big[id].CanBePlacedIndoors)
+  )
+    item(id, true, "Декор");
+// Stages 3 and 4 share the same tall sapling frame.
+const youngFrames = {
+  seed: [32, 128, 16, 16],
+  sprout: [0, 128, 16, 16],
+  shoot: [16, 128, 16, 16],
+  sapling: [0, 96, 16, 32],
+  stump: [32, 96, 16, 32],
+};
+for (const type of Object.keys(wild)) {
+  for (const [stage, rect] of Object.entries(youngFrames)) {
+    // Keep the original oak IDs for plans saved before tree types were tracked.
+    const legacy = type === "1" && (stage === "sapling" || stage === "stump");
+    const id = legacy ? stage : "t" + type + "-" + stage;
+    const stump = stage === "stump";
+    const frame = (season) => cut(treeSheet(type, season), ...rect);
+    add(
+      id,
+      stump ? "Пень" : "Саженец",
+      id === "sapling" ? "Растения" : "",
+      frame("spring"),
+      1,
+      1,
+      { tree: true, seasonal: true, en: stump ? "Stump" : "Sapling" },
+    );
+    for (const season of ["summer", "fall", "winter"])
+      save(catalog[id].file + season, frame(season));
+  }
+}
+for (let id of [600, 602, 622, 672, 752, 754, 756, 758])
+  add(
+    "rock" + id,
+    "Препятствие",
+    "",
+    cut("Maps/springobjects", (id % 24) * 16, Math.floor(id / 24) * 16, 32, 32),
+    2,
+    2,
+  );
+for (let id of [590, 95, "SeedSpot", 93, 463, 464])
+  if (!catalog["o" + id] && objects[id]) item(id, false, "");
+for (let id of ["o464", "o463", "o710", "o746", "o926", "oTentKit"])
+  catalog[id].cat = "Декор";
+for (let [n, v] of Object.entries({
+  "Plank Cabin": "Дощатый домик",
+  "Log Cabin": "Сруб",
+  "Neighbor Cabin": "Дом соседа",
+  "Rustic Cabin": "Сельский дом",
+  "Beach Cabin": "Пляжный дом",
+  "Trailer Cabin": "Вагончик",
+  "Stone Pet Bowl": "Каменная миска",
+  "Hay Pet Bowl": "Миска с сеном",
+}))
+  catalog[n].name = v;
+const mailbox = blds.Farmhouse.DrawLayers.find(
+  (layer) => layer.Id === "Default_Mailbox",
+);
+const rect = mailbox.SourceRect;
+save("mailbox", cut(mailbox.Texture, rect.x, rect.y, rect.width, rect.height));
+catalog.Farmhouse.mailbox = {
+  x: mailbox.DrawPosition.x / 16,
+  y: mailbox.DrawPosition.y / 16,
+};
+catalog.Farmhouse.keywords = "почтовый ящик";
+const house = blds.Farmhouse;
+const { height: facadeHeight } = house.SourceRect;
+catalog.Farmhouse.facades = [catalog.Farmhouse.file];
+for (const stage of [1, 2]) {
+  const file = "farmhouse-" + stage;
+  save(
+    file,
+    cut(
+      house.Texture,
+      16,
+      stage * facadeHeight,
+      house.Size.x * 16,
+      facadeHeight,
+    ),
+  );
+  catalog.Farmhouse.facades.push(file);
+}
+catalog.b55.keywords = "статуя со звездой звезда статуя джунимо";
+
+const furnitureDefaults = {
+  chair: [1, 2, 1, 1],
+  bench: [2, 2, 2, 1],
+  armchair: [2, 2, 2, 1],
+  couch: [3, 2, 3, 1],
+  dresser: [2, 2, 2, 1],
+  table: [2, 3, 2, 2],
+  "long table": [5, 3, 5, 2],
+  rug: [3, 2, 3, 2],
+  bookcase: [2, 3, 2, 1],
+  lamp: [1, 3, 1, 1],
+  painting: [2, 2, 2, 2],
+  window: [1, 2, 1, 2],
+  fireplace: [2, 5, 2, 1],
+  torch: [1, 2, 1, 1],
+  sconce: [1, 2, 1, 2],
+};
+for (const [id, record] of Object.entries(read("Data/Furniture"))) {
+  const [
+    internalName,
+    type,
+    size,
+    footprint,
+    ,
+    ,
+    restriction,
+    name,
+    index,
+    texture,
+  ] = record.split("/");
+  const sheet = texture
+    ? texture.replace(/\\\\+/g, "/")
+    : "TileSheets/furniture";
+  const columns = tex(sheet).width / 16;
+  const defaults = furnitureDefaults[type] ?? [1, 2, 1, 1];
+  const [width, height] =
+    size === "-1" ? defaults : size.split(" ").map(Number);
+  const [w, h] =
+    footprint === "-1" ? defaults.slice(2) : footprint.split(" ").map(Number);
+  const tile = Number(index || id);
+  const x = (tile % columns) * 16;
+  const y = Math.floor(tile / columns) * 16;
+  const wall = ["painting", "window", "sconce"].includes(type);
+  // Data/Furniture field 6 overrides the placement defaults for the type.
+  const outsideByDefault =
+    ["chair", "bench", "table", "long table", "decor", "torch"].includes(
+      type,
+    ) && !/ TV$/.test(internalName);
+  add(
+    "f" + id,
+    localized(name),
+    "Мебель",
+    cut(sheet, x, y, width * 16, height * 16),
+    w,
+    h,
+    {
+      onFloor: true,
+      en: localized(name, english),
+      wall,
+      rug: type === "rug",
+      furnitureType: type,
+      indoorsOnly:
+        restriction === "0" || (restriction === "-1" && !outsideByDefault),
+      outdoorsOnly: restriction === "1",
+    },
+  );
+}
+if (!catalog.o178) item(178, false, "");
+// The game describes standard sprinkler coverage as an adjacent tile count.
+for (const [id, obj] of Object.entries(objects)) {
+  if (!/sprinkler$/i.test(obj.Name)) continue;
+  if (!catalog["o" + id]) item(id, false, "Растения");
+  const sprinkler = catalog["o" + id];
+  const count = Number(
+    localized(obj.Description, english).match(/(\d+) adjacent tiles/i)?.[1],
+  );
+  const radius = count === 4 ? 1 : (Math.sqrt(count + 1) - 1) / 2;
+  if (Number.isInteger(radius) && radius > 0) {
+    sprinkler.radius = radius;
+    sprinkler.cross = count === 4;
+    sprinkler.onFloor = true;
+  } else console.error("Unrecognized sprinkler range:", obj.Name);
+}
+// Inventory items without placement rules are available only as planning markers.
+const missingSprites = [];
+for (const id of Object.keys(objects)) {
+  if (catalog["o" + id]) continue;
+  item(id, false, "Метки", { marker: true });
+  const file = "public/assets/" + catalog["o" + id].file + ".png";
+  if (
+    !PNG.sync.read(fs.readFileSync(file)).data.some((v, i) => i % 4 === 3 && v)
+  ) {
+    missingSprites.push({ id, name: objects[id].Name });
+    delete catalog["o" + id];
+    fs.unlinkSync(file);
+  }
+}
+fs.writeFileSync(
+  "public/assets/unsupported.json",
+  JSON.stringify({ missingSprites }),
+);
+for (const [id, data] of Object.entries(catalog)) {
+  if (
+    id.startsWith("b") ||
+    data.fence ||
+    ["o325", "o93", "o599", "o621", "o645", "o463", "o464", "o746"].includes(id)
+  )
+    data.onFloor = true;
+}
+// Map bushes have a one-row footprint even when the foliage is taller.
+const bushFrames = [
+  [
+    [0, 224],
+    [32, 224],
+    [64, 224],
+    [96, 224],
+  ],
+  [
+    [0, 0],
+    [0, 96],
+    [0, 48],
+    [64, 48],
+  ],
+  [
+    [0, 128],
+    [48, 176],
+    [48, 128],
+    [0, 176],
+  ],
+];
+for (const [size, frames] of bushFrames.entries()) {
+  const width = size + 1;
+  const id = "bush" + size;
+  for (const [season, [x, y]] of frames.entries()) {
+    const sprite = cut(
+      "TileSheets/bushes",
+      x,
+      y,
+      width * 16,
+      size === 0 || y === 96 ? 32 : 48,
+    );
+    if (season === 0) add(id, "Куст", "", sprite, width, 1, { seasonal: true });
+    else
+      save(catalog[id].file + ["", "summer", "fall", "winter"][season], sprite);
+  }
+}
+const terrainNames = {
+  t1: "Oak",
+  t2: "Maple",
+  t3: "Pine",
+  t8: "Mahogany",
+  grass: "Grass",
+  dirt: "Tilled soil",
+  sapling: "Sapling",
+  stump: "Stump",
+};
+for (const [id, data] of Object.entries(catalog)) {
+  data.en ??= terrainNames[id] || (id.startsWith("rock") ? "Obstacle" : "Bush");
+  if (!data.materials) continue;
+  data.materials = data.materials.map(({ ItemId, Amount }) => {
+    const table = ItemId.startsWith("(BC)") ? big : objects;
+    const name =
+      table[ItemId.replace(/^\((BC|O)\)/, "")]?.DisplayName || ItemId;
+    return [localized(name), Amount, localized(name, english)];
+  });
+}
+const decorPath = "public/assets/house-decor.json";
+if (!fs.existsSync(decorPath))
+  fs.writeFileSync(decorPath, JSON.stringify({ items: [] }));
+fs.writeFileSync("public/assets/items.json", JSON.stringify(catalog));

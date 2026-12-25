@@ -1,0 +1,31 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+@font-face{font-family:Nunito;src:url(../public/nunito-latin-wght-normal.woff2)}
+body{margin:0;width:1200px;height:630px;overflow:hidden;background:#183c30;color:#fff9de;font-family:Nunito;display:flex;align-items:center}
+main{margin-left:76px;z-index:1}
+small{display:flex;align-items:center;gap:14px;color:#b9dfa3;font:900 20px Nunito;letter-spacing:4px}
+h1{font:1000 112px Nunito;letter-spacing:-7px;line-height:1;margin:26px 0 15px}
+p{font:750 36px Nunito;margin:0;color:#e9f4d6;letter-spacing:-1px}
+footer{display:flex;gap:10px;margin-top:55px}
+span{border:2px solid #61846d;padding:8px 18px;font:800 21px Nunito;border-radius:28px;color:#e9f4d6}
+section{position:absolute;left:745px;top:-126px;transform:rotate(-12deg);display:grid;grid-template-columns:repeat(3,164px);grid-auto-rows:164px;gap:14px}
+article{border-radius:26px;display:grid;place-items:center;box-shadow:0 6px #102f23;background:#81b978}
+svg{width:85px;height:85px;stroke-width:1.55;color:#183c30}
+small svg{color:#f8cc6b;width:34px;height:34px;stroke-width:2.4}
+</style>
+<main><small><i data-lucide="sprout"></i>STARDEW VALLEY</small><h1>Farmstead</h1>
+<p>Plan your farm, tile by tile.</p>
+<footer><span>Save import</span><span>Interiors</span><span>PNG export</span></footer></main>
+<section></section>
+<script src="../public/lucide.min.js"></script>
+<script>
+const colors=["#9ec686","#ffcd77","#fef2cc","#e6916d","#81baa7"];
+"tree-pine shovel flower-2 wheat sun leaf house sprout apple fence trees carrot flower-2 watering-can tree-pine".split(" ").forEach((icon,i)=>{
+ const el=document.createElement("article");
+ el.style.background=colors[[4,2,1,1,4,0,2,0,3,3,1,4,0,2,1][i]];
+ el.innerHTML='<i data-lucide="'+icon+'"></i>';
+ document.querySelector("section").append(el);
+});
+lucide.createIcons();
+</script>
