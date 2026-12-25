@@ -40,6 +40,13 @@
     background:#164830; color:#fffdea; border-radius:12px; padding:4px 17px;
     font-weight:1000; font-size:26px; box-shadow:0 4px 8px #0004; }
   svg { position:absolute; left:1015px; top:258px; filter: drop-shadow(0 5px 1px #0006); }
+  .banner { width:1600px; height:400px; }
+  .banner .farm, .banner .selection, .banner svg { transform:translateX(400px); }
+  .banner .shade { background:linear-gradient(90deg,#0d3027 0%,#0d3027f5 24%,#0d3027c4 41%,transparent 63%); }
+  .banner .copy { left:80px; top:54px; }
+  .banner h1 { font-size:136px; margin-top:14px; }
+  .banner p { margin-top:16px; }
+  .banner .palette { display:none; }
 </style>
 <main>
   <img class="farm" src="editor.png" alt="">
@@ -63,9 +70,15 @@
   </section>
 </main>
 <script type="module">
-  const lang = new URLSearchParams(location.search).get("lang") === "ru" ? "ru" : "en";
-  const messages = await fetch("../src/locales/" + lang + ".json").then(r => r.json());
-  document.documentElement.lang = lang;
-  document.querySelector(".copy p").textContent = messages.shareSubtitle;
+  const params = new URLSearchParams(location.search);
+  if (params.get("layout") === "banner") {
+    document.querySelector("main").classList.add("banner");
+    document.title = "Farmstead · README · 1600 × 400";
+  } else {
+    const lang = params.get("lang") === "ru" ? "ru" : "en";
+    const messages = await fetch("../src/locales/" + lang + ".json").then(r => r.json());
+    document.documentElement.lang = lang;
+    document.querySelector(".copy p").textContent = messages.shareSubtitle;
+  }
 </script>
 </html>
