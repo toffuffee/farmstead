@@ -29,13 +29,20 @@ with http.server.ThreadingHTTPServer(
         page.goto(url)
         page.wait_for_selector(".card")
         assert page.url == f"{url}/{lang}/"
+        badge = page.locator("#language b")
+        assert badge.inner_text() == lang.upper()
         other = "en" if lang == "ru" else "ru"
         page.click("#language")
         assert page.url == f"{url}/{other}/"
+        assert badge.inner_text() == other.upper()
+        page.reload()
+        page.wait_for_selector(".card")
+        assert badge.inner_text() == other.upper()
         for path, expected in [("/",other), (f"/{lang}/",lang)]:
             page.goto(url+path)
             page.wait_for_selector(".card")
             assert page.locator("html").get_attribute("lang") == expected
+            assert badge.inner_text() == expected.upper()
         page.close()
     browser.close()
     server.shutdown()

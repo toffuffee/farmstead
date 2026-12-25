@@ -249,7 +249,7 @@ function Header({ editor }) {
       )}
       <button id="language" title={next} aria-label={next}>
         <Languages />
-        <b>{language === "ru" ? "EN" : "RU"}</b>
+        <b>{language.toUpperCase()}</b>
       </button>
       <button id="import" className="outline" title={t("load")}>
         <Upload />
