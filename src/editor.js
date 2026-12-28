@@ -2,7 +2,7 @@ import { prepareRooms, locations } from "./rooms.js";
 import { categoryId, language, setLanguage, t } from "./i18n.js";
 import { demo, parseSave, seasons, mapLabels, mapIndex } from "./model.js";
 export async function startEditor(publish) {
-  const configPath = new URL("/config.js", document.baseURI).href;
+  const configPath = new URL(import.meta.env.BASE_URL + "config.js", document.baseURI).href;
   const { gitUrl } = await import(/* @vite-ignore */ configPath);
   let url = "";
   try {
@@ -515,7 +515,8 @@ export async function startEditor(publish) {
     const sheet = image(
       material.file + (!room && plan.season === 3 ? "-winter" : "-tiles"),
     );
-    if (!sheet.naturalWidth) return false;
+    // Dimensions can be available before the PNG is ready to draw.
+    if (!sheet.complete || !sheet.naturalWidth) return false;
     const same = (dx, dy) => cells[y + dy]?.[x + dx] === id;
     const north = same(0, -1),
       east = same(1, 0);

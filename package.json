@@ -14,6 +14,8 @@
     "import-assets": "node scripts/launch.cjs import",
     "choose-game": "node scripts/launch.cjs choose",
     "build": "node scripts/launch.cjs ensure && vite build",
+    "build:pages": "node scripts/launch.cjs ensure && vite build --mode pages --outDir release/pages/farmstead",
+    "deploy:pages": "npm run build:pages && node scripts/publish-pages.cjs",
     "preview": "vite preview"
   },
   "keywords": [],

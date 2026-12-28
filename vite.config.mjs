@@ -19,11 +19,14 @@ export default defineConfig(({ mode, command }) => {
   const revision = manifest?.revision;
   if (manifest && !/^[a-f0-9]{16}$/.test(revision))
     throw Error("Invalid asset revision");
-  const gameBase = revision ? "/game-" + revision + "/" : "/assets/";
-  const url = loadEnv(mode, process.cwd(), "SITE_").SITE_URL;
-  const site = url ? new URL(url).origin + "/" : "";
+  const url = mode === "pages"
+    ? "https://toffuffee.github.io/farmstead/"
+    : loadEnv(mode, process.cwd(), "SITE_").SITE_URL;
+  const site = url ? new URL(url).href.replace(/\/*$/, "/") : "";
   if (site && !/^https?:/.test(site))
     throw Error("SITE_URL must be an HTTP(S) origin");
+  const basePath = revision && site ? new URL(site).pathname : "/";
+  const gameBase = revision ? basePath + "game-" + revision + "/" : "/assets/";
   function localize(html, lang) {
     const en = lang === "en";
     const messages = JSON.parse(
@@ -98,6 +101,7 @@ export default defineConfig(({ mode, command }) => {
       );
   }
   return {
+    base: basePath,
     define: { __GAME_BASE__: JSON.stringify(gameBase) },
     build: { assetsDir: "static", copyPublicDir: false },
     server: {
@@ -149,6 +153,7 @@ export default defineConfig(({ mode, command }) => {
             });
         },
         writeBundle({ dir }) {
+          if (mode === "pages") writeFileSync(resolve(dir, ".nojekyll"), "");
           const template = readFileSync(resolve(dir, "index.html"), "utf8");
           for (const lang of ["ru", "en"]) {
             mkdirSync(resolve(dir, lang), { recursive: true });

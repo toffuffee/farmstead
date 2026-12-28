@@ -1,5 +1,6 @@
 """Verify localized previews without JavaScript and the editor's share URLs."""
 from pathlib import Path
+import sys
 import functools
 import http.server
 import threading
@@ -11,15 +12,21 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         pass
 
 
+pages = "--pages" in sys.argv
+directory = Path(__file__).resolve().parents[1] / ("release/pages" if pages else "dist")
 with http.server.ThreadingHTTPServer(
-    ("127.0.0.1", 0), functools.partial(Handler, directory=Path(__file__).resolve().parents[1] / "dist")
+    ("127.0.0.1", 0), functools.partial(Handler, directory=directory)
 ) as server, sync_playwright() as pw:
     threading.Thread(target=server.serve_forever, daemon=True).start()
     url = f"http://127.0.0.1:{server.server_port}"
+    if pages:
+        url += "/farmstead"
     browser = pw.chromium.launch(executable_path=pw.chromium.executable_path)
     bot = browser.new_page(java_script_enabled=False)
     for lang, locale, image in [("ru","ru_RU","share.png"),("en","en_US","share-en.png")]:
         bot.goto(f"{url}/{lang}/")
+        if pages:
+            assert bot.locator('link[rel="canonical"]').get_attribute("href") == f"https://toffuffee.github.io/farmstead/{lang}/"
         assert bot.locator('[property="og:locale"]').get_attribute("content") == locale
         for selector in ['[property="og:image"]','[name="twitter:image"]']:
             assert bot.locator(selector).get_attribute("content").endswith("/"+image)

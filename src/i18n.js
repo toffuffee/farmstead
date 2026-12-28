@@ -17,7 +17,8 @@ export function categoryId(value) {
   return legacyCategories.get(value) ?? value;
 }
 
-const route = location.pathname.match(/^\/(ru|en)(?:\/|$)/)?.[1];
+const base = import.meta.env.BASE_URL;
+const route = location.pathname.slice(base.length).match(/^(ru|en)(?:\/|$)/)?.[1];
 const saved = localStorage.getItem("farm-language");
 const preferred =
   navigator.languages?.find((lang) => /^(ru|en)(-|$)/i.test(lang)) ??
@@ -31,7 +32,7 @@ export let language =
       : "en");
 function syncLink() {
   const url = new URL(location.href);
-  url.pathname = "/" + language + "/";
+  url.pathname = base + language + "/";
   window.history.replaceState(null, "", url);
 }
 syncLink();

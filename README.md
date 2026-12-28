@@ -6,7 +6,7 @@
 
 **Plan your next farm layout before you spend a single piece of hardwood.**
 
-[Quick start](#quick-start) &nbsp;·&nbsp; [Load a save](#load-a-save) &nbsp;·&nbsp; [Controls](#controls) &nbsp;·&nbsp; [Export](#export) &nbsp;·&nbsp; [Development](#development)
+[Open Farmstead](https://toffuffee.github.io/farmstead/) &nbsp;·&nbsp; [Quick start](#quick-start) &nbsp;·&nbsp; [Load a save](#load-a-save) &nbsp;·&nbsp; [Controls](#controls) &nbsp;·&nbsp; [Export](#export) &nbsp;·&nbsp; [Development](#development)
 
 </div>
 
@@ -56,6 +56,14 @@ The command reads game files, checks the generated pack in a temporary directory
 Use `npm run assets` for a local refresh without packaging. The generator reads additional farm registrations, building interiors, wild trees, fruit trees, fences, flooring, furniture, crops and item tables. The seven original numeric farm slots keep their save IDs. Inventory objects without known placement rules appear as markers. The game describes standard sprinkler coverage in English item descriptions. Unrecognized ranges produce a warning. A new file format, sprite layout or gameplay rule can still require code changes.
 
 Run `npm run test:update` on a machine with game files to simulate new records. The test only writes temporary files.
+
+## GitHub Pages
+
+Open the hosted editor in [English](https://toffuffee.github.io/farmstead/en/) or [Russian](https://toffuffee.github.io/farmstead/ru/). Saves are processed in the browser.
+
+Maintainers can run `npm run build:pages` to build into `release/pages/farmstead/` and `python tests/check_share.py --pages` to check both routes locally. Run `npm run deploy:pages` to rebuild and publish the site and its generated assets to the `gh-pages` branch of `origin`. GitHub Pages serves the root of that branch. Pushing changes to `master` alone does not publish them.
+
+For a fork, change the Pages URL in `vite.config.mjs` before building. Only publish artwork you have permission to distribute.
 
 ## Deploy a static site
 
