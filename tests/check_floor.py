@@ -21,7 +21,8 @@ with http.server.ThreadingHTTPServer(
         page.add_init_script(r"""
           localStorage.setItem("farm-plan", JSON.stringify({
             name:"Floor", map:0, mapId:"Farm", season:Number(location.search.slice(1)),
-            items:[{id:"o841", x:40, y:32}]
+            items:[{id:"o841", x:40, y:32}, {id:"dirt", x:41, y:32},
+                   {id:"cPowdermelonSeeds", x:42, y:32}, {id:"dirt", x:43, y:33}]
           }));
           // Simulate dimensions arriving before the PNG pixels.
           const proto = HTMLImageElement.prototype;
@@ -31,8 +32,12 @@ with http.server.ThreadingHTTPServer(
             return width.call(this) || (floor(this) ? 64 : 0);
           }});
           const draw = CanvasRenderingContext2D.prototype.drawImage;
+          window.soil = {};
           CanvasRenderingContext2D.prototype.drawImage = function(im, ...args) {
             const result = draw.call(this, im, ...args);
+            if (im instanceof Image && floor(im) && args[4] >= 41) {
+              window.soil[args[4]] = [args[0], args[1], im.src.endsWith("-winter.png")];
+            }
             if (im instanceof Image && floor(im) && im.complete && width.call(im))
               this.canvas.hasFloor = true;
             if (this.canvas.isConnected && im.hasFloor) window.visibleFloor = true;
@@ -49,6 +54,11 @@ with http.server.ThreadingHTTPServer(
             route.continue_()
         page.wait_for_selector("#boot", state="detached", timeout=6000)
         visible = page.evaluate("window.visibleFloor")
+        # Connected soil and crop, then an isolated tile across a diagonal.
+        winter = season == 3
+        assert page.evaluate("window.soil") == {
+            "41": [16, 48, winter], "42": [48, 48, winter], "43": [0, 0, winter]
+        }
         page.close()
         if not visible:
             server.shutdown()

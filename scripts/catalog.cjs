@@ -303,8 +303,13 @@ add(
   "dirt",
   labels.dirt,
   "plants",
-  cut("TerrainFeatures/hoeDirt", 16, 16, 16, 16),
+  cut("TerrainFeatures/hoeDirt", 0, 0, 16, 16),
 );
+// Dry soil uses the first 4x4 block, with the same neighbor masks as paths.
+catalog.dirt.soilTiles = true;
+save(catalog.dirt.file + "-tiles", cut("TerrainFeatures/hoeDirt", 0, 0, 64, 64));
+save(catalog.dirt.file + "-winter", cut("TerrainFeatures/hoeDirtSnow", 0, 0, 64, 64));
+save(catalog.dirt.file + "winter", cut("TerrainFeatures/hoeDirtSnow", 0, 0, 16, 16));
 for (let id of [
   0, 2, 294, 295, 343, 450, 674, 675, 676, 784, 785, 786, 792, 793, 794, 882,
   883, 884,

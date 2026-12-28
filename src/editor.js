@@ -136,6 +136,7 @@ export async function startEditor(publish) {
   }
   function spriteFile(id) {
     const b = cat[id];
+    if (b.soilTiles && !room && plan.season === 3) return b.file + "winter";
     if (id === "Farmhouse") return b.facades[Math.min(2, plan.houseLevel)];
     if (room && b.seasonal) return b.file + (b.fruitType ? "summer" : "");
     return (
@@ -509,8 +510,14 @@ export async function startEditor(publish) {
   const floorContext = floorCanvas.getContext("2d");
   let floorLayer;
 
+  function groundId(id) {
+    if (cat[id].floor !== undefined) return id;
+    if (cat.dirt?.soilTiles && (id === "dirt" || id.startsWith("c"))) return "dirt";
+  }
+
   function drawFloor(c, tile, cells) {
-    const { id, x, y } = tile;
+    const { x, y } = tile;
+    const id = groundId(tile.id);
     const material = cat[id];
     const sheet = image(
       material.file + (!room && plan.season === 3 ? "-winter" : "-tiles"),
@@ -572,9 +579,9 @@ export async function startEditor(publish) {
     ) {
       const cells = Array.from({ length: H }, () => []);
       const tiles = items.filter(
-        (o) => o !== omitted && cat[o.id].floor !== undefined && cells[o.y],
+        (o) => o !== omitted && groundId(o.id) && cells[o.y],
       );
-      for (const tile of tiles) cells[tile.y][tile.x] = tile.id;
+      for (const tile of tiles) cells[tile.y][tile.x] = groundId(tile.id);
       // Compose at native resolution so fractional zoom can't open seams.
       floorCanvas.width = W * 16;
       floorCanvas.height = H * 16;
@@ -643,9 +650,12 @@ export async function startEditor(publish) {
     );
   }
 
-  function sprite(c, o, fences) {
+  function sprite(c, o, fences, preview = false) {
     if (cat[o.id].fence || o.id === "o325") return drawFence(c, o, fences);
-    if (cat[o.id].floor !== undefined) return drawFloor(c, o, floorLayer.cells);
+    if (preview && groundId(o.id)) {
+      drawFloor(c, o, floorLayer.cells);
+      if (!o.id.startsWith("c")) return;
+    }
     const isGrass = o.id === "grass" || o.id === "o297";
     const id = isGrass ? "grass" : o.id;
     const b = cat[id],
@@ -656,10 +666,8 @@ export async function startEditor(publish) {
       h = im.height / 16,
       x = o.x + (b.w - w) / 2,
       y = o.y + b.h - h;
-    if (/^c/.test(o.id)) {
-      c.fillStyle = "#aa622d";
-      c.fillRect(o.x, o.y, 1.02, 1.02);
-    }
+    if (o.id.startsWith("c") && !cat.dirt?.soilTiles && cat.dirt)
+      c.drawImage(image(cat.dirt.file), o.x, o.y, 1, 1);
     if ((b.w > 1 || w > 1) && !b.shadowFiles?.includes(file)) {
       c.fillStyle = "#4c341b49";
       c.beginPath();
@@ -696,7 +704,7 @@ export async function startEditor(publish) {
         ? -1
         : o.y + cat[o.id].h;
     let items = area.items
-      .filter((o) => cat[o.id].floor === undefined)
+      .filter((o) => cat[o.id].floor === undefined && !cat[o.id].soilTiles)
       .sort((a, b) => layer(a) - layer(b));
     const fences = Array.from({ length: H }, () => []);
     for (const item of items) {
@@ -800,7 +808,7 @@ export async function startEditor(publish) {
     c.strokeRect(o.x, o.y, b.w, b.h);
     if (ghost) {
       c.globalAlpha = 0.72;
-      sprite(c, o, fences);
+      sprite(c, o, fences, true);
       c.globalAlpha = 1;
     }
     return error;
