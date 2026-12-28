@@ -46,6 +46,19 @@ try {
   for (let i = 3; i < ground.length; i += 4)
     if (ground[i] === 255) assert.equal(terrain[i], 255, "Overlay erased opaque ground");
   assert.ok(cat.t3.shadowFiles.includes(cat.t3.file + "winter"));
+  const { PNG } = require("pngjs");
+  const stump = PNG.sync.read(fs.readFileSync("public/assets/" + cat.stump.file + "winter.png"));
+  const sheet = require("../scripts/maps.cjs").tex(
+    original("Data/WildTrees")["1"].Textures.find(t => t.Season === 3 && !t.Condition).Texture,
+  );
+  const source = new PNG({ width: 16, height: 32 });
+  PNG.bitblt(sheet, source, 32, 96, 16, 32, 0, 0);
+  for (let i = 0; i < source.data.length; i += 4) {
+    if (source.data[i + 3] < 224 && source.data[i] === 0 &&
+        source.data[i + 1] === 0 && source.data[i + 2] === 0)
+      assert.equal(stump.data[i + 3], 0, "Winter stump still casts a baked shadow");
+    else assert.equal(stump.data.readUInt32LE(i), source.data.readUInt32LE(i));
+  }
   for (const id of [
     "TestShed",
     "tTestTree",

@@ -195,6 +195,17 @@ function treeSheet(type, season) {
     wild[type].Textures[0]
   ).Texture;
 }
+function stumpFrame(type, season) {
+  // Only clean standalone stumps. Mature trees use the same frame as a trunk.
+  const frame = cut(treeSheet(type, season), 32, 96, 16, 32);
+  const { data } = frame;
+  for (let i = 0; i < data.length; i += 4) {
+    const alpha = data[i + 3];
+    if (alpha > 0 && alpha < 224 && Math.max(data[i], data[i + 1], data[i + 2]) < 96)
+      data.fill(0, i, i + 4);
+  }
+  return frame;
+}
 function matureTree(type, season) {
   const sheet = treeSheet(type, season);
   const tree = cut(sheet, 0, 0, 48, 96);
@@ -230,7 +241,7 @@ for (const [t, tree] of Object.entries(wild)) {
     save(
       catalog["t" + t].file + s,
       s === "winter" && tree.IsStumpDuringWinter
-        ? cut(treeSheet(t, s), 32, 96, 16, 32)
+        ? stumpFrame(t, s)
         : matureTree(t, s),
     );
 }
@@ -311,7 +322,7 @@ const youngFrames = {
   sprout: [0, 128, 16, 16],
   shoot: [16, 128, 16, 16],
   sapling: [0, 96, 16, 32],
-  stump: [32, 96, 16, 32],
+  stump: null,
 };
 for (const type of Object.keys(wild)) {
   for (const [stage, rect] of Object.entries(youngFrames)) {
@@ -319,7 +330,9 @@ for (const type of Object.keys(wild)) {
     const legacy = type === "1" && (stage === "sapling" || stage === "stump");
     const id = legacy ? stage : "t" + type + "-" + stage;
     const stump = stage === "stump";
-    const frame = (season) => cut(treeSheet(type, season), ...rect);
+    const frame = (season) => stump
+      ? stumpFrame(type, season)
+      : cut(treeSheet(type, season), ...rect);
     add(
       id,
       stump ? labels.stump : labels.sapling,
