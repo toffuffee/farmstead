@@ -404,9 +404,12 @@ export async function startEditor(publish) {
   function fixedBush(item) {
     return plan.map === 0 && item?.id.startsWith("bush");
   }
+  function isGrass(id) {
+    return id === "grass" || id === "o297" || id === "oBlueGrassStarter";
+  }
   function at(x, y, items = area.items) {
     // Imported saves can list the floor after the building that covers it.
-    let floor, rug;
+    let floor, rug, grass;
     for (let i = items.length - 1; i >= 0; i--) {
       const item = items[i],
         data = cat[item.id];
@@ -418,6 +421,10 @@ export async function startEditor(publish) {
         y >= item.y + data.h
       )
         continue;
+      if (isGrass(item.id)) {
+        grass = item;
+        continue;
+      }
       if (data.rug) {
         rug = item;
         continue;
@@ -425,7 +432,7 @@ export async function startEditor(publish) {
       if (data.floor === undefined) return item;
       floor = item;
     }
-    return rug ?? floor;
+    return grass ?? rug ?? floor;
   }
   const sprinklerRadii = Object.fromEntries(
     Object.entries(cat)
@@ -479,6 +486,7 @@ export async function startEditor(publish) {
         )
           return true;
         if (item.x + other.w <= left || item.y + other.h <= top) return false;
+        if (isGrass(item.id) && (data.fence || id === "o325")) return false;
         if (item.id === "dirt" && data.allowsFloor !== undefined) return false;
         if (
           other.floor !== undefined &&
@@ -674,14 +682,33 @@ export async function startEditor(publish) {
     );
   }
 
+  // Split each patch at the fence line. Keep the same tufts across redraws and PNG exports.
+  function drawGrass(c, o, front) {
+    const file = spriteFile("grass");
+    const kind = o.blueGrass || o.id === "oBlueGrassStarter" ? "-blue" : "-tuft";
+    const count = o.density ?? 4;
+    for (let i = 0; i < 4; i++) {
+      if (i >= count) continue;
+      const near = i % 2 === 1;
+      if (front !== undefined && near !== front) continue;
+      const seed = Math.imul(o.x * 719 + o.y * 271 + i * 43, 0x9e3779b1) >>> 0;
+      const variant = (seed >>> 16) % 3;
+      const im = image(cat.grass.tufts ? file + kind + variant : file);
+      if (!im.naturalWidth) continue;
+      const left = (i < 2) !== Boolean((o.x + o.y) % 2);
+      const dx = (left ? -4 : 4) + (seed % 5) - 2;
+      const dy = (near ? 6 : -2) + ((seed >>> 8) % 5) - 2;
+      c.drawImage(im, o.x + dx / 16, o.y + (dy - 4) / 16, 15 / 16, 20 / 16);
+    }
+  }
   function sprite(c, o, fences, preview = false) {
+    if (isGrass(o.id)) return drawGrass(c, o, preview ? undefined : false);
     if (cat[o.id].fence || o.id === "o325") return drawFence(c, o, fences);
     if (preview && groundId(o.id)) {
       drawFloor(c, o, floorLayer.cells);
       if (!o.id.startsWith("c")) return;
     }
-    const isGrass = o.id === "grass" || o.id === "o297";
-    const id = isGrass ? "grass" : o.id;
+    const id = o.id;
     const b = cat[id],
       file = spriteFile(id) + (b.petBowl && o.watered ? "-watered" : ""),
       im = image(file);
@@ -705,16 +732,7 @@ export async function startEditor(publish) {
       c.ellipse(o.x + b.w / 2, o.y + b.h - 0.15, b.w * 0.54, 0.38, 0, 0, 7);
       c.fill();
     }
-    if (isGrass) {
-      for (let i = 0; i < 3; i++)
-        c.drawImage(
-          im,
-          x + Math.sin(o.x * 3 + o.y + i * 2) * 0.38,
-          y + Math.cos(o.y * 5 + o.x + i * 2) * 0.35,
-          w,
-          h,
-        );
-    } else c.drawImage(im, x, y, w, h);
+    c.drawImage(im, x, y, w, h);
     if (b.mailbox) {
       const mailbox = image("mailbox");
       if (mailbox.naturalWidth)
@@ -731,12 +749,12 @@ export async function startEditor(publish) {
     );
 
     const layer = (o) =>
-      cat[o.id].rug || o.id === "grass" || o.id === "o297" || o.id === "dirt"
+      cat[o.id].rug || o.id === "dirt"
         ? -1
         : o.y + cat[o.id].h;
     let items = area.items
       .filter((o) => cat[o.id].floor === undefined && !cat[o.id].soilTiles)
-      .sort((a, b) => layer(a) - layer(b));
+      .sort((a, b) => layer(a) - layer(b) || Number(isGrass(b.id)) - Number(isGrass(a.id)));
     const fences = Array.from({ length: H }, () => []);
     for (const item of items) {
       if (!exporting && item === drag?.obj) continue;
@@ -760,11 +778,20 @@ export async function startEditor(publish) {
       );
       row = end;
     }
+    const grassRow = [];
+    function finishGrass() {
+      for (const patch of grassRow) drawGrass(c, patch, true);
+      grassRow.length = 0;
+    }
     for (const o of items) {
       if (!exporting && o === drag?.obj) continue;
-      foreground(Math.min(H, layer(o) - 1));
+      const y = layer(o) - 1;
+      if (grassRow.length && grassRow[0].y !== y) finishGrass();
+      foreground(Math.min(H, y));
       sprite(c, o, fences);
+      if (isGrass(o.id)) grassRow.push(o);
     }
+    finishGrass();
     foreground(H);
     if (canopy?.naturalWidth) c.drawImage(canopy, 0, 0, W, H);
     if (exporting) return;

@@ -267,6 +267,13 @@ export function parseSave(raw, cat, source, maps) {
           break;
       }
       add(k, get(a, "key X"), get(a, "key Y"));
+      if (k === "grass" && cat.grass) {
+        const density = Number(get(o, "numberOfWeeds"));
+        if (Number.isInteger(density) && density >= 1 && density <= 4)
+          items.at(-1).density = density;
+        if (Number(get(o, "grassSourceOffset")) >= 160)
+          items.at(-1).blueGrass = true;
+      }
     }
     for (const furniture of f.querySelectorAll(":scope > furniture > *")) {
       const id = get(furniture, "itemId") || get(furniture, "parentSheetIndex");

@@ -335,14 +335,20 @@ add(
   cut("TerrainFeatures/grass", 0, 0, 15, 20),
   1,
   1,
-  { seasonal: true },
+  { seasonal: true, tufts: true },
 );
-for (const [season, x, y] of [
-  ["summer", 0, 20],
-  ["fall", 30, 40],
-  ["winter", 30, 80],
+for (const [season, y, blueY] of [
+  ["", 0, 160],
+  ["summer", 20, 180],
+  ["fall", 40, 200],
+  ["winter", 80, 220],
 ]) {
-  save(catalog.grass.file + season, cut("TerrainFeatures/grass", x, y, 15, 20));
+  const file = catalog.grass.file + season;
+  if (season) save(file, cut("TerrainFeatures/grass", y >= 40 ? 30 : 0, y, 15, 20));
+  for (let i = 0; i < 3; i++) {
+    save(file + "-tuft" + i, cut("TerrainFeatures/grass", i * 15, y, 15, 20));
+    save(file + "-blue" + i, cut("TerrainFeatures/grass", i * 15, blueY, 15, 20));
+  }
 }
 add(
   "dirt",
