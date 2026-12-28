@@ -1,8 +1,15 @@
 const labels = require("../src/locales/catalog.json");
 const read = require("./read.cjs"),
-  { tex, save } = require("./maps.cjs"),
+  { tex, save: savePng } = require("./maps.cjs"),
+  { over, hasGroundShadow } = require("./pixels.cjs"),
   { PNG } = require("pngjs"),
   fs = require("fs");
+const shaded = new Set();
+function save(file, image) {
+  savePng(file, image);
+  if (hasGroundShadow(image)) shaded.add(file);
+  else shaded.delete(file);
+}
 let catalog = {},
   recipes = read("Data/CraftingRecipes"),
   strings = {},
@@ -76,13 +83,7 @@ for (let k of [
       for (let y = 0; y < src.height; y++)
         for (let x = 0; x < src.width; x++) {
           const from = (y * src.width + x) * 4;
-          if (sails.data[from + 3])
-            sails.data.copy(
-              im.data,
-              ((y + pos.y) * im.width + x + pos.x) * 4,
-              from,
-              from + 4,
-            );
+          over(im.data, ((y + pos.y) * im.width + x + pos.x) * 4, sails.data, from);
         }
     }
     add(
@@ -202,8 +203,8 @@ function matureTree(type, season) {
   for (let y = 0; y < base.height; y++) {
     for (let x = 0; x < base.width; x++) {
       const dest = ((64 + y) * tree.width + 16 + x) * 4;
-      if (tree.data[dest + 3]) continue;
       const src = (y * base.width + x) * 4;
+      over(base.data, src, tree.data, dest);
       base.data.copy(tree.data, dest, src, src + 4);
     }
   }
@@ -533,6 +534,11 @@ const terrainNames = {
   stump: "Stump",
 };
 for (const [id, data] of Object.entries(catalog)) {
+  const files = data.facades || (data.seasonal
+    ? [data.file, ...seasons.slice(1).map((season) => data.file + season)]
+    : [data.file]);
+  const shadows = files.filter((file) => shaded.has(file));
+  if (shadows.length) data.shadowFiles = shadows;
   data.en ??= terrainNames[id] || (id.startsWith("rock") ? "Obstacle" : "Bush");
   if (!data.materials) continue;
   data.materials = data.materials.map(({ ItemId, Amount }) => {

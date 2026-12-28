@@ -39,6 +39,13 @@ try {
   fs.mkdirSync("public/assets", { recursive: true });
   require("../scripts/catalog.cjs");
   const cat = JSON.parse(fs.readFileSync("public/assets/items.json", "utf8"));
+  const { parse, render } = require("../scripts/maps.cjs");
+  const { layers, w, h } = parse("Farm", true);
+  const ground = render(layers, ["Back"], w, h, "winter").data;
+  const terrain = render(layers, ["Back", "Back2", "Buildings", "Buildings2"], w, h, "winter").data;
+  for (let i = 3; i < ground.length; i += 4)
+    if (ground[i] === 255) assert.equal(terrain[i], 255, "Overlay erased opaque ground");
+  assert.ok(cat.t3.shadowFiles.includes(cat.t3.file + "winter"));
   for (const id of [
     "TestShed",
     "tTestTree",

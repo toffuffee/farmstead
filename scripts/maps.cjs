@@ -1,6 +1,7 @@
 ﻿const read = require("./read.cjs"),
   { PNG } = require("pngjs"),
   fs = require("fs");
+const { over } = require("./pixels.cjs");
 const cache = {};
 function tex(n) {
   if (!cache[n]) {
@@ -183,8 +184,7 @@ function render(layers, keys, w, h, season = "spring") {
               4,
             to =
               ((Math.floor(i / w) * 16 + y) * p.width + (i % w) * 16 + x) * 4;
-          if (im.data[from + 3])
-            p.data.writeUInt32LE(im.data.readUInt32LE(from), to);
+          over(p.data, to, im.data, from);
         }
     });
   }

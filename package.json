@@ -4,7 +4,7 @@
   "description": "",
   "private": true,
   "scripts": {
-    "test": "node tests/check_discovery.cjs && node scripts/verify.cjs",
+    "test": "node tests/check_pixels.cjs && node tests/check_discovery.cjs && node scripts/verify.cjs",
     "find-game": "node scripts/launch.cjs find",
     "test:update": "node tests/check_update.cjs",
     "start": "node scripts/launch.cjs",

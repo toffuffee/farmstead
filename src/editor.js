@@ -649,7 +649,8 @@ export async function startEditor(publish) {
     const isGrass = o.id === "grass" || o.id === "o297";
     const id = isGrass ? "grass" : o.id;
     const b = cat[id],
-      im = image(spriteFile(id));
+      file = spriteFile(id),
+      im = image(file);
     if (!im.naturalWidth) return;
     let w = im.width / 16,
       h = im.height / 16,
@@ -659,7 +660,7 @@ export async function startEditor(publish) {
       c.fillStyle = "#aa622d";
       c.fillRect(o.x, o.y, 1.02, 1.02);
     }
-    if (b.w > 1 || w > 1) {
+    if ((b.w > 1 || w > 1) && !b.shadowFiles?.includes(file)) {
       c.fillStyle = "#4c341b49";
       c.beginPath();
       c.ellipse(o.x + b.w / 2, o.y + b.h - 0.15, b.w * 0.54, 0.38, 0, 0, 7);
