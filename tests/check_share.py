@@ -23,6 +23,10 @@ with http.server.ThreadingHTTPServer(
         url += "/farmstead"
     browser = pw.chromium.launch(executable_path=pw.chromium.executable_path)
     bot = browser.new_page(java_script_enabled=False)
+    bot.goto(url + "/")
+    assert bot.locator('[property="og:locale"]').get_attribute("content") == "en_US"
+    for selector in ['[property="og:image"]', '[name="twitter:image"]']:
+        assert bot.locator(selector).get_attribute("content").endswith("/share-en.png")
     for lang, locale, image in [("ru","ru_RU","share.png"),("en","en_US","share-en.png")]:
         bot.goto(f"{url}/{lang}/")
         if pages:

@@ -129,7 +129,7 @@ export default defineConfig(({ mode, command }) => {
           if (command === "build") return html;
           return localize(
             html,
-            (ctx.originalUrl || ctx.path).startsWith("/en/") ? "en" : "ru",
+            (ctx.originalUrl || ctx.path).startsWith("/ru/") ? "ru" : "en",
           );
         },
         generateBundle() {
@@ -162,7 +162,7 @@ export default defineConfig(({ mode, command }) => {
               localize(template, lang),
             );
           }
-          writeFileSync(resolve(dir, "index.html"), localize(template, "ru"));
+          writeFileSync(resolve(dir, "index.html"), localize(template, "en"));
           // Only ship generated sprites and tables. Local save overrides stay private.
           for (const name of readdirSync("public")) {
             if (
