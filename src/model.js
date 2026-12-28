@@ -226,12 +226,12 @@ export function parseSave(raw, cat, source, maps) {
         case "Tree": {
           k = "t" + get(o, "treeType");
           if (!cat[k]) break;
-          const stage =
-            get(o, "stump") === "true"
-              ? "stump"
-              : ["seed", "sprout", "shoot", "sapling", "sapling"][
-                  get(o, "growthStage") || 3
-                ];
+          // Winter can set the stump flag even on a newly sprouted mushroom tree.
+          const growth = get(o, "growthStage");
+          const young = ["seed", "sprout", "shoot", "sapling", "sapling"][growth];
+          const stage = young ?? (get(o, "stump") === "true"
+            ? "stump"
+            : growth ? null : "sapling");
           if (stage) k = cat[k + "-" + stage] ? k + "-" + stage : stage;
           break;
         }
