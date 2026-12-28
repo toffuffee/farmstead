@@ -47,6 +47,23 @@ try {
     if (ground[i] === 255) assert.equal(terrain[i], 255, "Overlay erased opaque ground");
   assert.ok(cat.t3.shadowFiles.includes(cat.t3.file + "winter"));
   const { PNG } = require("pngjs");
+  const bowl = read("Data/Buildings")["Pet Bowl"];
+  for (const skin of [bowl, ...bowl.Skins]) {
+    const item = cat[skin.Id || "Pet Bowl"];
+    assert.equal(item.drawShadow, false);
+    const sheet = require("../scripts/maps.cjs").tex(skin.Texture);
+    for (const [season, suffix] of ["", "summer", "fall", "winter"].entries()) {
+      const file = "public/assets/" + item.file + suffix;
+      const dry = PNG.sync.read(fs.readFileSync(file + ".png"));
+      const full = PNG.sync.read(fs.readFileSync(file + "-watered.png"));
+      const base = new PNG({ width: 32, height: 32 });
+      PNG.bitblt(sheet, base, 0, season * 32, 32, 32, 0, 0);
+      assert.deepEqual(dry.data.subarray(16 * 32 * 4), base.data.subarray(16 * 32 * 4));
+      assert.ok(dry.data.some((v, i) => i >= 16 * 32 * 4 && v));
+      assert.notDeepEqual(full.data, dry.data);
+      assert.deepEqual(full.data.subarray(16 * 32 * 4), dry.data.subarray(16 * 32 * 4));
+    }
+  }
   const stump = PNG.sync.read(fs.readFileSync("public/assets/" + cat.stump.file + "winter.png"));
   const sheet = require("../scripts/maps.cjs").tex(
     original("Data/WildTrees")["1"].Textures.find(t => t.Season === 3 && !t.Condition).Texture,

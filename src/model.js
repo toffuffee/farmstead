@@ -197,6 +197,8 @@ export function parseSave(raw, cat, source, maps) {
         const skin = get(b, "skinId");
         const id = Object.hasOwn(cat, skin) ? skin : get(b, "buildingType");
         add(id, get(b, "tileX"), get(b, "tileY"));
+        if (cat[id]?.petBowl && get(b, "watered") === "true")
+          items.at(-1).watered = true;
         const indoors = b.querySelector(":scope > indoors");
         const kind = cat[id]?.interior;
         if (!indoors || !kind) continue;
@@ -249,6 +251,9 @@ export function parseSave(raw, cat, source, maps) {
         }
         case "Grass":
           k = "grass";
+          break;
+        case "CrabPot":
+          k = "o710";
           break;
         case "Fence":
           k =

@@ -33,7 +33,37 @@ function add(id, name, cat, img, w = 1, h = 1, extra = {}) {
   save(file, img);
   catalog[id] = { name, cat, file, w, h, ...extra };
 }
+function bowlFrame(texture, building, season, watered) {
+  const { SourceRect: bowl, SeasonOffset: offset } = building;
+  const layer = building.DrawLayers.find((entry) => entry.DrawInBackground);
+  const dx = season * offset.x, dy = season * offset.y;
+  const base = layer.SourceRect;
+  const frame = cut(layer.Texture || texture, base.x + dx, base.y + dy, base.width, base.height);
+  // The next column after the bowl contains just the water surface.
+  for (let column = 0; column <= Number(watered); column++) {
+    const part = cut(texture, bowl.x + dx + column * bowl.width, bowl.y + dy, bowl.width, bowl.height);
+    for (let i = 0; i < frame.data.length; i += 4)
+      over(frame.data, i, part.data, i);
+  }
+  return frame;
+}
 let blds = read("Data/Buildings");
+// The game's building shadow has separate caps and a repeatable middle tile.
+const buildingShadows = new Map();
+function buildingShadow(width) {
+  if (!buildingShadows.has(width)) {
+    const name = "building-shadow-" + width;
+    const strip = new PNG({ width: width * 16, height: 16 });
+    const source = tex("LooseSprites/Cursors");
+    for (let x = 0; x < width; x++) {
+      const part = x === 0 ? 0 : x === width - 1 ? 2 : 1;
+      PNG.bitblt(source, strip, 656 + part * 16, 394, 16, 16, x * 16, 0);
+    }
+    savePng(name, strip);
+    buildingShadows.set(width, name);
+  }
+  return buildingShadows.get(width);
+}
 for (let k of [
   ...new Set([
     "Barn",
@@ -58,7 +88,8 @@ for (let k of [
       n = v.Texture || b.Texture,
       w = b.Size.x,
       h = b.Size.y;
-    let im = cut(
+    const isBowl = k === "Pet Bowl";
+    let im = isBowl ? bowlFrame(n, b, 0, false) : cut(
       n,
       k === "Farmhouse" ? 16 : r.x,
       r.y,
@@ -98,10 +129,20 @@ for (let k of [
         cost: b.BuildCost,
         materials: b.BuildMaterials,
         allowsFloor: b.AllowsFlooringUnderneath,
+        drawShadow: b.DrawShadow,
+        groundShadow: b.DrawShadow ? buildingShadow(w) : undefined,
+        ...(isBowl && { seasonal: true, petBowl: true }),
         interior: v.IndoorMap || b.IndoorMap || undefined,
         placementTiles: b.AdditionalPlacementTiles || undefined,
       },
     );
+    if (isBowl) {
+      for (const [season, suffix] of ["", "summer", "fall", "winter"].entries()) {
+        const file = catalog[id].file + suffix;
+        if (season) save(file, bowlFrame(n, b, season, false));
+        save(file + "-watered", bowlFrame(n, b, season, true));
+      }
+    }
   }
 }
 let objects = read("Data/Objects"),
@@ -187,6 +228,7 @@ for (const [id, { Texture }] of Object.entries(read("Data/Fences"))) {
 }
 const seasons = ["spring", "summer", "fall", "winter"];
 const wild = read("Data/WildTrees");
+savePng("tree-shadow", cut("LooseSprites/Cursors", 663, 1011, 41, 30));
 function treeSheet(type, season) {
   const textures = wild[type].Textures.filter((t) => !t.Condition);
   return (
@@ -236,6 +278,8 @@ for (const [t, tree] of Object.entries(wild)) {
     tree: true,
     seasonal: true,
     wildType: t,
+    groundShadow: "tree-shadow",
+    winterStump: tree.IsStumpDuringWinter,
   });
   for (let s of ["summer", "fall", "winter"])
     save(
@@ -256,6 +300,7 @@ for (const [id, tree] of Object.entries(read("Data/FruitTrees"))) {
     tree: true,
     seasonal: true,
     fruitType: id,
+    groundShadow: "tree-shadow",
     fruitRow: tree.TextureSpriteRow,
   });
   for (let stage = 0; stage < 4; stage++) {
@@ -364,6 +409,7 @@ for (let id of [590, 95, "SeedSpot", 93, 463, 464])
   if (!catalog["o" + id] && objects[id]) item(id, false, "");
 for (let id of ["o464", "o463", "o710", "o746", "o926", "oTentKit"])
   catalog[id].cat = "decor";
+catalog.o710.outdoorsOnly = true;
 for (const [n, v] of Object.entries(labels.buildings)) catalog[n].name = v;
 const mailbox = blds.Farmhouse.DrawLayers.find(
   (layer) => layer.Id === "Default_Mailbox",

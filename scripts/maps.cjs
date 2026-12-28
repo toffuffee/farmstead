@@ -100,12 +100,16 @@ if (require.main === module) {
   for (const [id, farm] of farms.entries()) {
     let { layers, w, h } = parse(farm.map, true);
     const restricted = [],
+      water = [],
       noSprinklers = [],
       diggable = [],
       treeSoil = [];
     const mask = layers.Back.map((tile, i) => {
       const ground = tile?.p;
       const obstacle = layers.Buildings?.[i]?.p;
+      // Shoreline graphics and bridges may have water underneath them.
+      if (ground?.Water && !obstacle && !layers.Buildings2?.[i])
+        water.push(i);
       if (
         !ground ||
         ground.Water ||
@@ -149,6 +153,7 @@ if (require.main === module) {
         h,
         mask,
         bushes,
+        water,
         restricted,
         noSprinklers,
         diggable,

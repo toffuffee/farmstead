@@ -31,6 +31,7 @@
   "noBuilding": "Buildings cannot be placed here",
   "noSprinklers": "Sprinklers cannot water this sand",
   "soilOnly": "Requires tillable soil",
+  "waterOnly": "Place the crab pot in open water",
   "treeSoil": "Trees cannot be planted here",
   "planner": "Stardew Valley Planner",
   "load": "Load farm",

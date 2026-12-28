@@ -10,6 +10,16 @@ const { groups } = require("./assets.cjs").validateManifest("public/assets");
 for (const [group, ids] of Object.entries(groups)) assert.ok(ids.length, group);
 assert.equal(new Set(farms.map((f) => f.id)).size, farms.length);
 for (const b of Object.values(cat)) {
+  if (b.groundShadow) {
+    const shadow = PNG.sync.read(fs.readFileSync("public/assets/" + b.groundShadow + ".png"));
+    assert.equal(shadow.width, b.tree ? 41 : b.w * 16);
+    assert.equal(shadow.height, b.tree ? 30 : 16);
+  }
+  if (b.petBowl) {
+    assert.equal(b.drawShadow, false);
+    for (const season of ["", "summer", "fall", "winter"])
+      assert.ok(fs.existsSync("public/assets/" + b.file + season + "-watered.png"));
+  }
   if (b.interior) assert.ok(rooms[b.interior], b.interior);
   if (b.floor !== undefined)
     for (const suffix of ["-tiles", "-winter"])
@@ -67,10 +77,11 @@ for (const b of Object.values(cat)) {
   );
 }
 for (let n = 0; n < farms.length; n++) {
-  const { w, h, mask, restricted, noSprinklers, diggable, treeSoil } = read(
+  const { w, h, mask, restricted, noSprinklers, diggable, treeSoil, water = [] } = read(
     "map" + n,
   );
   assert.equal(w * h, mask.length);
+  assert.ok(water.every((i) => mask[i] === 0));
   for (const cells of [restricted, noSprinklers, diggable, treeSoil])
     assert.ok(cells.every((index) => mask[index] > 0));
   assert.ok(mask.some(Boolean));

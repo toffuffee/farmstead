@@ -334,7 +334,7 @@ export async function startEditor(publish) {
   function activate(map) {
     mask = map.mask;
     terrain = Object.fromEntries(
-      ["restricted", "noSprinklers", "diggable", "treeSoil", "walls"].map(
+        ["restricted", "noSprinklers", "diggable", "treeSoil", "walls", "water"].map(
         (key) => [key, new Set(map[key])],
       ),
     );
@@ -435,6 +435,7 @@ export async function startEditor(publish) {
   function terrainError(id, index) {
     const data = cat[id];
     if (!available(id)) return "indoors";
+    if (id === "o710") return !room && terrain.water.has(index) ? null : "waterOnly";
     if (!mask[index]) return "blocked";
     if (data.floor !== undefined) return null;
     if (terrain.restricted.has(index)) return "reservedTile";
@@ -478,6 +479,7 @@ export async function startEditor(publish) {
         )
           return true;
         if (item.x + other.w <= left || item.y + other.h <= top) return false;
+        if (item.id === "dirt" && data.allowsFloor !== undefined) return false;
         if (
           other.floor !== undefined &&
           (passableOnly || data.allowsFloor || data.onFloor)
@@ -504,6 +506,19 @@ export async function startEditor(publish) {
     return null;
   }
   const valid = (item, ignore) => !placementError(item, ignore);
+  function placeItem(item, previous) {
+    const data = cat[item.id];
+    let items = area.items;
+    if (data.allowsFloor !== undefined) {
+      // Only clear bare soil under the actual footprint, not entrance tiles.
+      items = items.filter((o) => o.id !== "dirt" ||
+        o.x < item.x || o.x >= item.x + data.w ||
+        o.y < item.y || o.y >= item.y + data.h);
+    }
+    area.items = previous
+      ? items.map((o) => o === previous ? item : o)
+      : [...items, item];
+  }
   // Atlas index for each combination of north, east, south and west neighbors.
   const floorFrames = [0, 12, 13, 9, 4, 8, 1, 5, 15, 11, 14, 10, 3, 7, 2, 6];
   const floorCanvas = document.createElement("canvas");
@@ -603,6 +618,19 @@ export async function startEditor(publish) {
 
   // Frames are indexed by neighboring posts: north 1, east 2, south 4, west 8.
   const fenceFrames = [5, 3, 10, 6, 5, 3, 0, 0, 9, 8, 7, 7, 2, 2, 4, 4];
+  // Isolate atlas frames before scaling so fractional zoom can't sample a neighbor.
+  const fenceSprites = new Map();
+  function fenceSprite(sheet, sx, sy, width = 16) {
+    const key = [sheet.src, sx, sy, width].join(":");
+    if (!fenceSprites.has(key)) {
+      const frame = document.createElement("canvas");
+      frame.width = width;
+      frame.height = 32;
+      frame.getContext("2d").drawImage(sheet, sx, sy, width, 32, 0, 0, width, 32);
+      fenceSprites.set(key, frame);
+    }
+    return fenceSprites.get(key);
+  }
 
   function drawFence(c, { id, x, y }, fences) {
     const north = fences[y - 1]?.[x],
@@ -618,19 +646,19 @@ export async function startEditor(publish) {
           ? north
           : west || east || north || south;
       const sheet = image((material || cat.o322).file + "-fence");
-      if (!sheet.naturalWidth) return;
+      if (!sheet.complete || !sheet.naturalWidth) return;
       if (horizontal) {
-        c.drawImage(sheet, 0, 128, 24, 32, x - 0.25, y - 1, 1.5, 2);
+        c.drawImage(fenceSprite(sheet, 0, 128, 24), x - 0.25, y - 1, 1.5, 2);
       } else if (vertical) {
-        c.drawImage(sheet, 0, 160, 6, 32, x + 5 / 16, y - 1, 6 / 16, 2);
+        c.drawImage(fenceSprite(sheet, 0, 160, 6), x + 5 / 16, y - 1, 6 / 16, 2);
       } else {
-        c.drawImage(sheet, 32, 160, 16, 32, x, y - 1, 1, 2);
+        c.drawImage(fenceSprite(sheet, 32, 160), x, y - 1, 1, 2);
       }
       return;
     }
     const material = cat[id];
     const sheet = image(material.file + "-fence");
-    if (!sheet.naturalWidth) return;
+    if (!sheet.complete || !sheet.naturalWidth) return;
     const mask =
       (north === material ? 1 : 0) |
       (east === material ? 2 : 0) |
@@ -638,11 +666,7 @@ export async function startEditor(publish) {
       (west === material ? 8 : 0);
     const frame = fenceFrames[mask];
     c.drawImage(
-      sheet,
-      (frame % 3) * 16,
-      Math.floor(frame / 3) * 32,
-      16,
-      32,
+      fenceSprite(sheet, (frame % 3) * 16, Math.floor(frame / 3) * 32),
       x,
       y - 1,
       1,
@@ -659,7 +683,7 @@ export async function startEditor(publish) {
     const isGrass = o.id === "grass" || o.id === "o297";
     const id = isGrass ? "grass" : o.id;
     const b = cat[id],
-      file = spriteFile(id),
+      file = spriteFile(id) + (b.petBowl && o.watered ? "-watered" : ""),
       im = image(file);
     if (!im.naturalWidth) return;
     let w = im.width / 16,
@@ -668,7 +692,14 @@ export async function startEditor(publish) {
       y = o.y + b.h - h;
     if (o.id.startsWith("c") && !cat.dirt?.soilTiles && cat.dirt)
       c.drawImage(image(cat.dirt.file), o.x, o.y, 1, 1);
-    if ((b.w > 1 || w > 1) && !b.shadowFiles?.includes(file)) {
+    if (b.groundShadow && !(b.winterStump && !room && plan.season === 3)) {
+      const shadow = image(b.groundShadow);
+      if (shadow.naturalWidth) {
+        if (b.tree)
+          c.drawImage(shadow, o.x - 12 / 16, o.y + 1 - 20 / 16, 41 / 16, 30 / 16);
+        else c.drawImage(shadow, o.x, o.y + b.h, b.w, 1);
+      }
+    } else if (!b.tree && b.drawShadow !== false && (b.w > 1 || w > 1) && !b.shadowFiles?.includes(file)) {
       c.fillStyle = "#4c341b49";
       c.beginPath();
       c.ellipse(o.x + b.w / 2, o.y + b.h - 0.15, b.w * 0.54, 0.38, 0, 0, 7);
@@ -683,7 +714,7 @@ export async function startEditor(publish) {
           w,
           h,
         );
-    } else c.drawImage(im, x, y, w + 0.012, h + 0.012);
+    } else c.drawImage(im, x, y, w, h);
     if (b.mailbox) {
       const mailbox = image("mailbox");
       if (mailbox.naturalWidth)
@@ -792,7 +823,7 @@ export async function startEditor(publish) {
     if (!hover || space || mode === "pan" || drag?.pan) return;
     let { x, y } = hover,
       o = drag?.obj
-        ? { id: drag.obj.id, x: x - drag.dx, y: y - drag.dy }
+        ? { ...drag.obj, x: x - drag.dx, y: y - drag.dy }
         : choice
           ? { id: choice, x, y }
           : at(x, y);
@@ -913,7 +944,7 @@ export async function startEditor(publish) {
       if (o && !fixedBush(o) && area.items.includes(o))
         area.items = area.items.filter((i) => i !== o);
     } else if (choice && valid({ id: choice, x, y }))
-      area.items = [...area.items, { id: choice, x, y }];
+      placeItem({ id: choice, x, y });
   }
   cv.onpointerdown = (e) => {
     if (e.button === 2) {
@@ -981,7 +1012,7 @@ export async function startEditor(publish) {
         next = { ...obj, x: p.x - dx, y: p.y - dy };
       if (next.x !== obj.x || next.y !== obj.y) {
         const error = placementError(next, obj);
-        if (!error) area.items = area.items.map((v) => (v === obj ? next : v));
+        if (!error) placeItem(next, obj);
         else toast(t(error));
       }
     } else if (choice && !drag.pan && before === area.items)
