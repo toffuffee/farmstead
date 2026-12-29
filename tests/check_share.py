@@ -42,8 +42,22 @@ with http.server.ThreadingHTTPServer(
         assert page.url == f"{url}/{lang}/"
         badge = page.locator("#language b")
         assert badge.inner_text() == lang.upper()
+        notice = page.locator("footer")
+        original = notice.inner_text()
+        assert "ConcernedApe" in original and "Stardew Valley" in original
+        if lang == "en":
+            assert original.endswith("used with permission.")
+        for width, height in [(1280, 800), (375, 667), (667, 375)]:
+            page.set_viewport_size({"width": width, "height": height})
+            box = notice.bounding_box()
+            canvas = page.locator("canvas").bounding_box()
+            assert box["y"] + box["height"] <= height + 1
+            assert canvas["height"] > 0 and canvas["y"] + canvas["height"] <= box["y"] + 1
+            assert notice.evaluate("el => el.scrollWidth <= el.clientWidth")
+        page.set_viewport_size({"width": 1280, "height": 800})
         other = "en" if lang == "ru" else "ru"
         page.click("#language")
+        assert notice.inner_text() != original
         assert page.url == f"{url}/{other}/"
         assert badge.inner_text() == other.upper()
         page.reload()

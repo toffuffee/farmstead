@@ -6,6 +6,8 @@
 
 **Plan your next farm layout before you spend a single piece of hardwood.**
 
+Farmstead is an unofficial, noncommercial fan project. ConcernedApe does not sponsor or endorse it.
+
 [Open Farmstead](https://toffuffee.github.io/farmstead/) &nbsp;·&nbsp; [Quick start](#quick-start) &nbsp;·&nbsp; [Load a save](#load-a-save) &nbsp;·&nbsp; [Controls](#controls) &nbsp;·&nbsp; [Export](#export) &nbsp;·&nbsp; [Development](#development)
 
 </div>
@@ -228,9 +230,15 @@ python tests/check_share.py
 
 </details>
 
-## Credits
+## License and credits
 
-Farmstead is an independent fan project. Stardew Valley and its artwork belong to ConcernedApe. The build generates local game assets in `public/assets/`, which Git ignores. The editor uses [xnb](https://www.npmjs.com/package/xnb), [pngjs](https://www.npmjs.com/package/pngjs), [Lucide](https://lucide.dev/) and [Nunito](https://fontsource.org/fonts/nunito).
+Farmstead's original source code is available under the [MIT License](./LICENSE).
+
+**Stardew Valley © ConcernedApe.** All rights to the game's names, artwork, concepts and other game content remain with ConcernedApe. Farmstead claims no rights to those materials. The MIT license does not cover them, including when they appear in generated files, screenshots or promotional images.
+
+Farmstead uses game assets with permission for this fan project. The project has no monetization of any kind. If the project causes problems, the maintainer will take it down at ConcernedApe's request. Anyone publishing a fork or a separate site should obtain their own permission to distribute game assets.
+
+The build generates local game assets in `public/assets/`, which Git ignores. The editor uses [xnb](https://www.npmjs.com/package/xnb), [pngjs](https://www.npmjs.com/package/pngjs), [Lucide](https://lucide.dev/) and [Nunito](https://fontsource.org/fonts/nunito).
 
 <div align="center">
 

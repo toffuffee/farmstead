@@ -322,6 +322,7 @@ function Farmstead() {
         {editor && <Catalog key={editor.room} editor={editor} />}
         <Viewport>{editor && <LocationPicker editor={editor} />}</Viewport>
       </main>
+      <footer>{t("fanNotice")}</footer>
       <dialog />
       <input hidden type="file" id="file" />
     </>
